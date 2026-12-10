@@ -40,7 +40,7 @@ Additional capabilities will be guided by CERT operational needs.
 
 Contributions are welcome from USF students and the wider community. To get involved, email [meshusf@gmail.com](mailto:meshusf@gmail.com).
 
-USF students can attend project meetings on **Thursdays from 7 to 9 p.m. in ENG 004**.
+USF students can attend project meetings on _**Soon to be updated when spring starts**_.
 
 Follow the guidelines in [CONTRIBUTING.md](CONTRIBUTING.md), inherited from MeshCore Open, for feature branches, pull requests, implementation reviews, and testing. Open issues and pull requests in the MeshUSF repository.
 
