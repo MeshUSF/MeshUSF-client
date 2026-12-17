@@ -510,6 +510,7 @@
     }
   },
   "chat_selectSendAction": "Seleccionar acción de envío",
+  "chat_cannedMessages": "Mensajes predefinidos",
   "chat_sendGif": "Enviar GIF",
   "chat_sendLocation": "Enviar ubicación",
   "chat_myLocation": "Mi ubicación",

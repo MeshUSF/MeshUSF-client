@@ -1662,6 +1662,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chat_selectSendAction => 'Select send action';
 
   @override
+  String get chat_cannedMessages => 'Canned messages';
+
+  @override
   String get chat_sendGif => 'Send GIF';
 
   @override

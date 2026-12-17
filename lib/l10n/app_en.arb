@@ -872,6 +872,7 @@
     }
   },
   "chat_selectSendAction": "Select send action",
+  "chat_cannedMessages": "Canned messages",
   "chat_sendGif": "Send GIF",
   "chat_sendLocation": "Send location",
   "chat_myLocation": "My location",

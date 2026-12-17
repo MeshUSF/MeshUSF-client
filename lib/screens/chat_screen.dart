@@ -554,6 +554,11 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ],
               ),
+              IconButton(
+                icon: const Text('🥫', style: TextStyle(fontSize: 24)),
+                tooltip: context.l10n.chat_cannedMessages,
+                onPressed: () {},
+              ),
               if (settings.translationEnabled)
                 MessageTranslationButton(
                   enabled: settings.composerTranslationEnabled,

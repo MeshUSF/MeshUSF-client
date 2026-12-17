@@ -2998,6 +2998,12 @@ abstract class AppLocalizations {
   /// **'Select send action'**
   String get chat_selectSendAction;
 
+  /// No description provided for @chat_cannedMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Canned messages'**
+  String get chat_cannedMessages;
+
   /// No description provided for @chat_sendGif.
   ///
   /// In en, this message translates to:
