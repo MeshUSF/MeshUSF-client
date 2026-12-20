@@ -4965,6 +4965,7 @@ class MeshCoreConnector extends ChangeNotifier {
     } finally {
       _isUpdatingNodeLocation = false;
     }
+    unawaited(syncPhoneLocationNow());
   }
 
   Future<void> setCustomVar(String value) async {
@@ -5626,17 +5627,25 @@ class MeshCoreConnector extends ChangeNotifier {
   /// Location menu). Skipped when the radio has GPS, when the user set a
   /// location by hand, when sharing is turned off, or when the phone has not
   /// moved [_phoneLocationMinMoveMeters] since the last update.
+  /// A location the user set by hand, other than 0,0 (MeshCore's "no
+  /// location"), which Settings → Location saves when its fields are blank.
+  bool get _hasRealManualLocation {
+    final manual = manualLocation;
+    return manual != null &&
+        hasValidLocation(manual.latitude, manual.longitude);
+  }
+
   Future<void> syncPhoneLocationNow() async {
     if (!isConnected || _phoneLocationSyncing) return;
     if (!(_appSettingsService?.settings.sharePhoneLocationWithRadio ?? true)) {
       return;
     }
-    if (hasGps || manualLocation != null) return;
+    if (hasGps || _hasRealManualLocation) return;
     _phoneLocationSyncing = true;
     try {
       final coordinates =
           await LocationSharingService.getDeviceCoordinatesForRadio();
-      if (!isConnected || hasGps || manualLocation != null) return;
+      if (!isConnected || hasGps || _hasRealManualLocation) return;
       final lastLat = _lastPhoneLocationLat;
       final lastLon = _lastPhoneLocationLon;
       if (lastLat != null &&
