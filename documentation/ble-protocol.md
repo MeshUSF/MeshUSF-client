@@ -192,6 +192,8 @@ Sender key, text, timestamp, outgoing flag, status (pending/sent/delivered/faile
 ### Channel Message
 Sender name, text, timestamp, status (pending/sent/failed), repeater hops, path variants, channel index, reactions, reply threading fields, and nullable `region`. Outgoing messages snapshot the send region; incoming region names are resolved from raw transport-flood metadata when possible. See [regions](regions.md).
 
+MeshUSF firmware can send a channel message from the radio itself (for example a canned code chosen with the radio's button) and then hands the app a copy as `RESP_CODE_CHANNEL_MSG_RECV_V3`. In that copy, byte 3 (otherwise reserved and always 0 in stock firmware) has bit 7 (`0x80`, `channelMsgFlagSentByRadio`) set. The app shows such a message as outgoing (sent from this device) with no notification or unread count, instead of dropping it as an echo of its own name. Version 2 frames have no spare byte and carry no flag.
+
 ### Channel
 Index (0 through the firmware-reported channel limit minus one), name, 16-byte PSK, unread count. PSK derivation methods for hashtag (SHA-256) and community (HMAC-SHA256) channels.
 

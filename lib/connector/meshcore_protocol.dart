@@ -260,6 +260,9 @@ const int respCodeBattAndStorage = 12;
 const int respCodeDeviceInfo = 13;
 const int respCodeContactMsgRecvV3 = 16;
 const int respCodeChannelMsgRecvV3 = 17;
+// MeshUSF firmware sets this bit in byte 3 (reserved) of a V3 channel message
+// frame when the radio sent the message itself, such as a canned code.
+const int channelMsgFlagSentByRadio = 0x80;
 const int respCodeChannelInfo = 18;
 const int respCodeCustomVars = 21;
 const int respCodeAutoAddConfig = 25;

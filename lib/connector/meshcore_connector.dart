@@ -6690,7 +6690,8 @@ class MeshCoreConnector extends ChangeNotifier {
     }
     final parsed = ChannelMessage.fromFrame(frame);
     if (parsed != null && parsed.channelIndex != null) {
-      if (_shouldDropSelfChannelMessage(parsed.senderName, parsed.pathBytes)) {
+      if (!parsed.isOutgoing &&
+          _shouldDropSelfChannelMessage(parsed.senderName, parsed.pathBytes)) {
         return;
       }
       _lastChannelMsgRxTime = DateTime.now();

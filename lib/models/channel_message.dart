@@ -166,11 +166,12 @@ class ChannelMessage {
       int? packetPathHashWidth;
       Uint8List pathBytes = Uint8List(0);
       int channelIdx;
+      var sentByRadio = false;
       if (code == respCodeChannelMsgRecvV3) {
         reader.skipBytes(1); // Skip SNR
         final flags = reader.readByte();
         final hasPath = (flags & 0x01) != 0;
-        reader.skipBytes(1); // Skip reserved byte
+        sentByRadio = (reader.readByte() & channelMsgFlagSentByRadio) != 0;
         channelIdx = reader.readByte();
         final pathByte = reader.readUInt8();
         // 0xFF = direct-routed; hop count is not reported.
@@ -225,7 +226,7 @@ class ChannelMessage {
         senderName: senderName,
         text: decodedText,
         timestamp: DateTime.fromMillisecondsSinceEpoch(timestampRaw * 1000),
-        isOutgoing: false,
+        isOutgoing: sentByRadio,
         status: ChannelMessageStatus.sent,
         pathLength: pathLen,
         pathHashWidth: packetPathHashWidth,
