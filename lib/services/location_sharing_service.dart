@@ -199,16 +199,23 @@ class LocationSharingService {
     } on PositionUpdateException {
       // Fall through to the last known position.
     }
-    final last = kIsWeb ? null : await Geolocator.getLastKnownPosition();
-    if (last != null &&
-        DateTime.now().difference(last.timestamp) <= _maxLastKnownAge &&
-        _isValidCoordinates(last.latitude, last.longitude)) {
-      return SharedCoordinates(
-        latitude: last.latitude,
-        longitude: last.longitude,
-      );
-    }
+    final last = await _recentLastKnownCoordinates();
+    if (last != null) return last;
     throw const LocationLookupException(LocationLookupFailure.unavailable);
+  }
+
+  static Future<SharedCoordinates?> _recentLastKnownCoordinates() async {
+    if (kIsWeb) return null;
+    final last = await Geolocator.getLastKnownPosition();
+    if (last == null ||
+        DateTime.now().difference(last.timestamp) > _maxLastKnownAge ||
+        !_isValidCoordinates(last.latitude, last.longitude)) {
+      return null;
+    }
+    return SharedCoordinates(
+      latitude: last.latitude,
+      longitude: last.longitude,
+    );
   }
 
   static bool _isValidCoordinates(double latitude, double longitude) =>

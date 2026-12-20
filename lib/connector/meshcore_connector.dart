@@ -572,7 +572,14 @@ class MeshCoreConnector extends ChangeNotifier {
       _manualLocationRadioKey = selfPublicKeyHex;
       _manualLocation = _manualLocationStore.load(selfPublicKeyHex);
     }
-    return _manualLocation;
+    final manual = _manualLocation;
+    // Settings → Location saves the radio's 0,0 ("no location") when its
+    // fields are blank; that is not a location the user chose.
+    if (manual == null ||
+        !hasValidLocation(manual.latitude, manual.longitude)) {
+      return null;
+    }
+    return manual;
   }
 
   List<DirectRepeater> get directRepeaters => _directRepeaters;
@@ -5627,25 +5634,17 @@ class MeshCoreConnector extends ChangeNotifier {
   /// Location menu). Skipped when the radio has GPS, when the user set a
   /// location by hand, when sharing is turned off, or when the phone has not
   /// moved [_phoneLocationMinMoveMeters] since the last update.
-  /// A location the user set by hand, other than 0,0 (MeshCore's "no
-  /// location"), which Settings → Location saves when its fields are blank.
-  bool get _hasRealManualLocation {
-    final manual = manualLocation;
-    return manual != null &&
-        hasValidLocation(manual.latitude, manual.longitude);
-  }
-
   Future<void> syncPhoneLocationNow() async {
     if (!isConnected || _phoneLocationSyncing) return;
     if (!(_appSettingsService?.settings.sharePhoneLocationWithRadio ?? true)) {
       return;
     }
-    if (hasGps || _hasRealManualLocation) return;
+    if (hasGps || manualLocation != null) return;
     _phoneLocationSyncing = true;
     try {
       final coordinates =
           await LocationSharingService.getDeviceCoordinatesForRadio();
-      if (!isConnected || hasGps || _hasRealManualLocation) return;
+      if (!isConnected || hasGps || manualLocation != null) return;
       final lastLat = _lastPhoneLocationLat;
       final lastLon = _lastPhoneLocationLon;
       if (lastLat != null &&
