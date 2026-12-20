@@ -12,6 +12,9 @@ class LocationLookupException implements Exception {
   final LocationLookupFailure failure;
 
   const LocationLookupException(this.failure);
+
+  @override
+  String toString() => 'LocationLookupException(${failure.name})';
 }
 
 class SharedCoordinates {
@@ -151,6 +154,61 @@ class LocationSharingService {
     } on PlatformException {
       throw const LocationLookupException(LocationLookupFailure.unavailable);
     }
+  }
+
+  static const _radioLookupTimeout = Duration(seconds: 30);
+  static const _maxLastKnownAge = Duration(minutes: 30);
+
+  /// The device's own position, for keeping a GPS-less radio updated. More
+  /// forgiving than [getCurrentCoordinates]: medium accuracy, a longer time
+  /// limit, and the last known position (up to [_maxLastKnownAge] old) when
+  /// no fresh fix arrives. Desktops locate by Wi-Fi, which can be slow.
+  static Future<SharedCoordinates> getDeviceCoordinatesForRadio() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw const LocationLookupException(
+        LocationLookupFailure.serviceDisabled,
+      );
+    }
+    if (!kIsWeb) {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw const LocationLookupException(
+          LocationLookupFailure.permissionDenied,
+        );
+      }
+    }
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: _radioLookupTimeout,
+        ),
+      );
+      if (_isValidCoordinates(position.latitude, position.longitude)) {
+        return SharedCoordinates(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        );
+      }
+    } on TimeoutException {
+      // Fall through to the last known position.
+    } on PositionUpdateException {
+      // Fall through to the last known position.
+    }
+    final last = kIsWeb ? null : await Geolocator.getLastKnownPosition();
+    if (last != null &&
+        DateTime.now().difference(last.timestamp) <= _maxLastKnownAge &&
+        _isValidCoordinates(last.latitude, last.longitude)) {
+      return SharedCoordinates(
+        latitude: last.latitude,
+        longitude: last.longitude,
+      );
+    }
+    throw const LocationLookupException(LocationLookupFailure.unavailable);
   }
 
   static bool _isValidCoordinates(double latitude, double longitude) =>

@@ -5634,9 +5634,8 @@ class MeshCoreConnector extends ChangeNotifier {
     if (hasGps || manualLocation != null) return;
     _phoneLocationSyncing = true;
     try {
-      final coordinates = await LocationSharingService.getCurrentCoordinates(
-        this,
-      );
+      final coordinates =
+          await LocationSharingService.getDeviceCoordinatesForRadio();
       if (!isConnected || hasGps || manualLocation != null) return;
       final lastLat = _lastPhoneLocationLat;
       final lastLon = _lastPhoneLocationLon;

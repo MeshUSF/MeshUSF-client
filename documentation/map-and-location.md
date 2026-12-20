@@ -23,7 +23,7 @@ Your position appears as an Apple Maps-style location dot with a white rim and a
 
 #### Sharing the phone's location with the radio
 
-If the connected radio has no GPS of its own (for example a Heltec V3) and you have not set a location by hand, the app sends this phone's location to the radio when you connect and then every 5 minutes while connected, but only after the phone has moved 25 m or more. The radio stores it as its own location, so MeshUSF firmware can post it from the radio's Location menu without a phone in hand. After an update, the map shows it as radio location (green). Radios with GPS, and locations you set with **Set as my location** or Settings → Location, are never overwritten.
+If the connected radio has no GPS of its own (for example a Heltec V3) and you have not set a location by hand, the app sends this phone's location to the radio when you connect and then every 5 minutes while connected, but only after the phone has moved 25 m or more. If no fresh position arrives within 30 seconds (desktops locate by Wi-Fi, which can be slow), it uses the device's last known position from the past 30 minutes. The radio stores it as its own location, so MeshUSF firmware can post it from the radio's Location menu without a phone in hand. After an update, the map shows it as radio location (green). Radios with GPS, and locations you set with **Set as my location** or Settings → Location, are never overwritten.
 
 Turn this off in Settings → Map → **Share Phone Location with Radio**. Depending on the radio's advert location setting, its adverts may include the stored location.
 
