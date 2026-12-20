@@ -8,6 +8,7 @@ import 'package:pointycastle/export.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../models/channel.dart';
 import '../models/channel_message.dart';
@@ -22,6 +23,7 @@ import '../helpers/smaz.dart';
 import '../services/app_debug_log_service.dart';
 import '../services/ble_debug_log_service.dart';
 import '../services/linux_ble_error_classifier.dart';
+import '../services/location_sharing_service.dart';
 import '../services/linux_ble_pairing_service_stub.dart'
     if (dart.library.io) '../services/linux_ble_pairing_service.dart';
 import '../services/image_chunk_transport.dart'
@@ -256,6 +258,10 @@ class MeshCoreConnector extends ChangeNotifier {
   StreamSubscription<NotificationReply>? _notificationReplySubscription;
   Timer? _notifyListenersTimer;
   Timer? _selfInfoRetryTimer;
+  Timer? _phoneLocationTimer;
+  bool _phoneLocationSyncing = false;
+  double? _lastPhoneLocationLat;
+  double? _lastPhoneLocationLon;
   Timer? _reconnectTimer;
   Timer? _batteryPollTimer;
   Timer? _gpsLocationPollTimer;
@@ -3128,6 +3134,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _webInitialHandshakeRequestSent = false;
     _selfInfoRetryTimer?.cancel();
     _selfInfoRetryTimer = null;
+    _stopPhoneLocationSync();
     _hasReceivedDeviceInfo = false;
     _resetSyncProgressState();
     _bleInitialSyncStarted = false;
@@ -5592,6 +5599,72 @@ class MeshCoreConnector extends ChangeNotifier {
 
     // Start the serialized initial sync pipeline after SELF_INFO.
     _maybeStartInitialChannelSync();
+    _startPhoneLocationSync();
+  }
+
+  static const _phoneLocationInterval = Duration(minutes: 5);
+  static const _phoneLocationMinMoveMeters = 25.0;
+
+  void _startPhoneLocationSync() {
+    if (_phoneLocationTimer != null) return;
+    _phoneLocationTimer = Timer.periodic(
+      _phoneLocationInterval,
+      (_) => unawaited(syncPhoneLocationNow()),
+    );
+    unawaited(syncPhoneLocationNow());
+  }
+
+  void _stopPhoneLocationSync() {
+    _phoneLocationTimer?.cancel();
+    _phoneLocationTimer = null;
+    _lastPhoneLocationLat = null;
+    _lastPhoneLocationLon = null;
+  }
+
+  /// Sends this phone's location to a radio that has no GPS of its own, so
+  /// the radio can use it (MeshUSF firmware posts it from the radio's
+  /// Location menu). Skipped when the radio has GPS, when the user set a
+  /// location by hand, when sharing is turned off, or when the phone has not
+  /// moved [_phoneLocationMinMoveMeters] since the last update.
+  Future<void> syncPhoneLocationNow() async {
+    if (!isConnected || _phoneLocationSyncing) return;
+    if (!(_appSettingsService?.settings.sharePhoneLocationWithRadio ?? true)) {
+      return;
+    }
+    if (hasGps || manualLocation != null) return;
+    _phoneLocationSyncing = true;
+    try {
+      final coordinates = await LocationSharingService.getCurrentCoordinates(
+        this,
+      );
+      if (!isConnected || hasGps || manualLocation != null) return;
+      final lastLat = _lastPhoneLocationLat;
+      final lastLon = _lastPhoneLocationLon;
+      if (lastLat != null &&
+          lastLon != null &&
+          Geolocator.distanceBetween(
+                lastLat,
+                lastLon,
+                coordinates.latitude,
+                coordinates.longitude,
+              ) <
+              _phoneLocationMinMoveMeters) {
+        return;
+      }
+      await sendFrame(
+        buildSetAdvertLatLonFrame(coordinates.latitude, coordinates.longitude),
+        waitForGenericAck: true,
+      );
+      _lastPhoneLocationLat = coordinates.latitude;
+      _lastPhoneLocationLon = coordinates.longitude;
+      _selfLatitude = coordinates.latitude;
+      _selfLongitude = coordinates.longitude;
+      notifyListeners();
+    } catch (e) {
+      appLogger.info('Phone location not sent to radio: $e');
+    } finally {
+      _phoneLocationSyncing = false;
+    }
   }
 
   void _handleDeviceInfo(Uint8List frame) {

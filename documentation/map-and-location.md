@@ -21,6 +21,12 @@ Your position appears as an Apple Maps-style location dot with a white rim and a
 - **Green**: Using radio location.
 - **Blue**: Using phone/device location because the radio has no valid coordinates. Allow the app to access your device's location when prompted. The pin follows device location updates while the map is active.
 
+#### Sharing the phone's location with the radio
+
+If the connected radio has no GPS of its own (for example a Heltec V3) and you have not set a location by hand, the app sends this phone's location to the radio when you connect and then every 5 minutes while connected, but only after the phone has moved 25 m or more. The radio stores it as its own location, so MeshUSF firmware can post it from the radio's Location menu without a phone in hand. After an update, the map shows it as radio location (green). Radios with GPS, and locations you set with **Set as my location** or Settings → Location, are never overwritten.
+
+Turn this off in Settings → Map → **Share Phone Location with Radio**. Depending on the radio's advert location setting, its adverts may include the stored location.
+
 The dot scales smoothly from **0.25 at zoom 2** to **0.75 at zoom 18**. Its white-rimmed center is 8–24 logical pixels wide, so it stays visible at world zoom and remains smaller than the former person marker. Its tap target stays 48 × 48 logical pixels at every zoom level. Zooming out never hides the self marker.
 
 Tap your dot to show **Using set location**, **Using phone location**, or **Using radio location** in a small popup with a 50%-opaque background. Close it by tapping the dot again, tapping **X**, tapping anywhere else on the screen, or waiting three seconds. Tapping another screen control also closes it and performs that control's action; tapping inside the popup does not close it. Map drags remain interactive. **Center on my location** uses the same position and source color.

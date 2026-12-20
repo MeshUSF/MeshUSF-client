@@ -69,6 +69,12 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(clearPathOnMaxRetry: value));
   }
 
+  Future<void> setSharePhoneLocationWithRadio(bool value) async {
+    await updateSettings(
+      _settings.copyWith(sharePhoneLocationWithRadio: value),
+    );
+  }
+
   Future<void> setMapShowRepeaters(bool value) async {
     await updateSettings(_settings.copyWith(mapShowRepeaters: value));
   }
