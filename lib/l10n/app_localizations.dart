@@ -1765,7 +1765,7 @@ abstract class AppLocalizations {
   /// No description provided for @appSettings_sharePhoneLocationSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'When the radio has no GPS, send this phone\'s location to it every few minutes'**
+  /// **'Send this phone\'s location to the radio every few minutes, for when the radio has no GPS signal'**
   String get appSettings_sharePhoneLocationSubtitle;
 
   /// No description provided for @appSettings_clearPathOnMaxRetry.

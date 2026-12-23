@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../connector/meshcore_connector.dart';
+import '../utils/platform_info.dart';
 
 enum LocationLookupFailure { permissionDenied, serviceDisabled, unavailable }
 
@@ -45,6 +46,7 @@ class LocationSharingService {
     final radioLongitude = connector.selfLongitude;
     if (connector.isConnected &&
         connector.hasGps &&
+        !connector.radioHasPhoneLocation &&
         connector.hasValidLocation(radioLatitude, radioLongitude)) {
       return SharedCoordinates(
         latitude: radioLatitude!,
@@ -157,9 +159,14 @@ class LocationSharingService {
   }
 
   static const _radioLookupTimeout = Duration(seconds: 30);
-  static const _maxLastKnownAge = Duration(minutes: 30);
 
-  /// The device's own position, for keeping a GPS-less radio updated. More
+  // The radio presents what it gets as current. A computer stays put and can be
+  // slow to find itself; a phone moves.
+  static Duration get _maxLastKnownAge => PlatformInfo.isDesktop
+      ? const Duration(minutes: 30)
+      : const Duration(minutes: 5);
+
+  /// The device's own position, for keeping the radio updated. More
   /// forgiving than [getCurrentCoordinates]: medium accuracy, a longer time
   /// limit, and the last known position (up to [_maxLastKnownAge] old) when
   /// no fresh fix arrives. Desktops locate by Wi-Fi, which can be slow.

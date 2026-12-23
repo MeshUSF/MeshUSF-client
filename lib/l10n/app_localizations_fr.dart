@@ -967,7 +967,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get appSettings_sharePhoneLocationSubtitle =>
-      'Si la radio n\'a pas de GPS, lui envoyer la position de ce téléphone toutes les quelques minutes';
+      'Envoyer la position de ce téléphone à la radio toutes les quelques minutes, au cas où la radio n\'aurait pas de signal GPS';
 
   @override
   String get appSettings_clearPathOnMaxRetry =>

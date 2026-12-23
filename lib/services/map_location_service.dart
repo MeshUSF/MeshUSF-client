@@ -26,7 +26,7 @@ class MapLocationService extends ChangeNotifier {
     _connector.addListener(_onRadioChanged);
   }
 
-  LatLng? get _radioPosition {
+  LatLng? get _positionInRadio {
     final lat = _connector.selfLatitude;
     final lon = _connector.selfLongitude;
     if (!_connector.isConnected ||
@@ -37,6 +37,10 @@ class MapLocationService extends ChangeNotifier {
     }
     return LatLng(lat, lon);
   }
+
+  /// The radio's own position, so not the phone's that this app gave it.
+  LatLng? get _radioPosition =>
+      _connector.radioHasPhoneLocation ? null : _positionInRadio;
 
   LatLng? get position => _publishedPosition;
   MapLocationSource? get source => _publishedSource;
@@ -169,7 +173,9 @@ class MapLocationService extends ChangeNotifier {
     final position = _active && _connector.isConnected
         ? manual != null
               ? LatLng(manual.latitude, manual.longitude)
-              : radio ?? _phonePosition
+              // If the phone cannot be found now, the radio still knows where
+              // it was a few minutes ago.
+              : radio ?? _phonePosition ?? _positionInRadio
         : null;
     final source = position == null
         ? null

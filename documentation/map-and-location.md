@@ -19,11 +19,13 @@ Your position appears as an Apple Maps-style location dot with a white rim and a
 
 - **Purple**: Using a location you chose with **Set as my location** or saved through Settings → Location. This override is remembered for the connected radio and takes priority in both the map and location sharing from direct/channel chats.
 - **Green**: Using radio location.
-- **Blue**: Using phone/device location because the radio has no valid coordinates. Allow the app to access your device's location when prompted. The pin follows device location updates while the map is active.
+- **Blue**: Using phone/device location because the radio has no position of its own. Allow the app to access your device's location when prompted. The pin follows device location updates while the map is active.
 
 #### Sharing the phone's location with the radio
 
-If the connected radio has no GPS of its own (for example a Heltec V3) and you have not set a location by hand, the app sends this phone's location to the radio when you connect and then every 5 minutes while connected, but only after the phone has moved 25 m or more. If no fresh position arrives within 30 seconds (desktops locate by Wi-Fi, which can be slow), it uses the device's last known position from the past 30 minutes. The radio stores it as its own location, so MeshUSF firmware can post it from the radio's Location menu without a phone in hand. After an update, the map shows it as radio location (green). Radios with GPS, and locations you set with **Set as my location** or Settings → Location, are never overwritten (a saved 0,0, which means "no location", does not count). After **Revert**, the phone's location is sent right away.
+If you have not set a location by hand, the app sends this phone's location to the radio when you connect, and then every 5 minutes if the phone has moved 25 m or more. A phone that stays put sends it every 10 minutes, so that the radio knows it is still current: MeshUSF firmware calls it old after 15 minutes without news. If no fresh position arrives within 30 seconds, the app uses the device's last known position, from the past 5 minutes on a phone or the past 30 minutes on a computer (computers locate by Wi-Fi, which can be slow). The radio stores it as its own location, so MeshUSF firmware can post it from the radio's Location menu without a phone in hand.
+
+From then on the radio reports the phone's location as its own. The app recognizes it and keeps using the phone itself, which is more up to date, for the map (blue) and for sharing in chats. The map shows the radio's copy only while the phone cannot be found. Radios with GPS get the phone's location too, for when they have no signal, such as indoors; a radio's own GPS position takes over (green) as soon as it has one. Locations you set with **Set as my location** or Settings → Location are never overwritten (a saved 0,0, which means "no location", does not count, and neither does pressing Save in Settings → Location without changing the coordinates). After **Revert**, the phone's location is sent right away.
 
 Turn this off in Settings → Map → **Share Phone Location with Radio**. Depending on the radio's advert location setting, its adverts may include the stored location.
 
@@ -249,7 +251,7 @@ The map uses these location sources:
 
 1. **Explicitly set self-location (override)**: Saved per radio when setting coordinates in the app. Used for the self dot, centering, main-map planning, and location sharing until reverted.
 2. **Radio self-location (automatic preference)**: Read from the firmware device-info response. The protocol reports coordinates, not a separate fresh-fix status, so valid firmware coordinates remain preferred even if the radio is retaining an earlier fix.
-3. **Phone/device self-location (fallback)**: Obtained through the operating system's location service when the radio has no valid position. Requires location services and permission. Browser geolocation also requires a secure origin and browser support. It is used for the self dot, centering, and the main map's planning origin; mesh routing estimates continue to use radio coordinates.
+3. **Phone/device self-location (fallback)**: Obtained through the operating system's location service when the radio has no valid position of its own. Requires location services and permission. Browser geolocation also requires a secure origin and browser support. It is used for the self dot, centering, and the main map's planning origin; mesh routing estimates continue to use radio coordinates.
 4. **Remote node locations**: Extracted from advertisement packets received over the mesh. Encoded as integer lat/lon × 1,000,000.
 
 ## Regions and offline use

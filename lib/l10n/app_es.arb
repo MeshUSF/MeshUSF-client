@@ -199,7 +199,7 @@
   "appSettings_advertisementNotificationsSubtitle": "Mostrar notificación cuando se descubren nuevos nodos",
   "appSettings_messaging": "Mensajería",
   "appSettings_sharePhoneLocation": "Compartir la ubicación del teléfono con la radio",
-  "appSettings_sharePhoneLocationSubtitle": "Si la radio no tiene GPS, enviarle la ubicación de este teléfono cada pocos minutos",
+  "appSettings_sharePhoneLocationSubtitle": "Enviar la ubicación de este teléfono a la radio cada pocos minutos, por si la radio no tiene señal GPS",
   "appSettings_clearPathOnMaxRetry": "Borrar ruta al máximo de reintentos",
   "appSettings_clearPathOnMaxRetrySubtitle": "Restablecer la ruta de contacto después de 5 intentos de envío fallidos",
   "appSettings_pathsWillBeCleared": "Las rutas se borrarán después de 5 intentos fallidos.",

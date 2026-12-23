@@ -932,6 +932,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final intervalController = TextEditingController();
     latController.text = connector.selfLatitude?.toStringAsFixed(6) ?? '';
     lonController.text = connector.selfLongitude?.toStringAsFixed(6) ?? '';
+    final shownLat = latController.text;
+    final shownLon = lonController.text;
 
     // Safe access to custom vars - may be null before device responds
     final customVars = connector.currentCustomVars ?? {};
@@ -1056,6 +1058,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (latText.isEmpty && lonText.isEmpty) {
                   return;
                 }
+                // Saving what was already there is not choosing a location by
+                // hand, which would stop GPS and phone updates.
+                if (latText == shownLat && lonText == shownLon) return;
 
                 final currentLat = connector.selfLatitude;
                 final currentLon = connector.selfLongitude;

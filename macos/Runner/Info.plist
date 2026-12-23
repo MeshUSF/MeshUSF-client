@@ -33,7 +33,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>This app uses the camera to scan QR codes for joining communities.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>This app uses your location when you share it in a chat, and to keep a connected radio without GPS updated with your position (you can turn this off in Settings).</string>
+	<string>This app uses your location when you share it in a chat, and to keep your connected radio updated with your position (you can turn this off in Settings).</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app lets you pick a photo to compress and send over the mesh.</string>
 </dict>

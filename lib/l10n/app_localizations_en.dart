@@ -950,7 +950,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appSettings_sharePhoneLocationSubtitle =>
-      'When the radio has no GPS, send this phone\'s location to it every few minutes';
+      'Send this phone\'s location to the radio every few minutes, for when the radio has no GPS signal';
 
   @override
   String get appSettings_clearPathOnMaxRetry => 'Clear Path on Max Retry';

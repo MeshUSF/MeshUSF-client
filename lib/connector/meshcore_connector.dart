@@ -262,6 +262,7 @@ class MeshCoreConnector extends ChangeNotifier {
   bool _phoneLocationSyncing = false;
   double? _lastPhoneLocationLat;
   double? _lastPhoneLocationLon;
+  bool _phoneLocationSkipped = false;
   Timer? _reconnectTimer;
   Timer? _batteryPollTimer;
   Timer? _gpsLocationPollTimer;
@@ -4923,6 +4924,7 @@ class MeshCoreConnector extends ChangeNotifier {
       }
       _selfLatitude = lat;
       _selfLongitude = lon;
+      _forgetSentPhoneLocation();
       _manualLocation = location;
       _manualLocationRadioKey = radioKey;
       notifyListeners();
@@ -4964,6 +4966,7 @@ class MeshCoreConnector extends ChangeNotifier {
       }
       _selfLatitude = lat;
       _selfLongitude = lon;
+      _forgetSentPhoneLocation();
       _manualLocation = null;
       _manualLocationRadioKey = radioKey;
       notifyListeners();
@@ -5613,6 +5616,21 @@ class MeshCoreConnector extends ChangeNotifier {
   static const _phoneLocationInterval = Duration(minutes: 5);
   static const _phoneLocationMinMoveMeters = 25.0;
 
+  /// True while the radio only repeats the phone location this app sent it: it
+  /// has no GPS, or no GPS fix. The phone itself then knows better.
+  bool get radioHasPhoneLocation {
+    final lat = _lastPhoneLocationLat;
+    final lon = _lastPhoneLocationLon;
+    final radioLat = selfLatitude;
+    final radioLon = selfLongitude;
+    if (lat == null || lon == null || radioLat == null || radioLon == null) {
+      return false;
+    }
+    const rounding = 2e-6; // The radio stores millionths of a degree.
+    return (radioLat - lat).abs() < rounding &&
+        (radioLon - lon).abs() < rounding;
+  }
+
   void _startPhoneLocationSync() {
     if (_phoneLocationTimer != null) return;
     _phoneLocationTimer = Timer.periodic(
@@ -5625,26 +5643,34 @@ class MeshCoreConnector extends ChangeNotifier {
   void _stopPhoneLocationSync() {
     _phoneLocationTimer?.cancel();
     _phoneLocationTimer = null;
-    _lastPhoneLocationLat = null;
-    _lastPhoneLocationLon = null;
+    _forgetSentPhoneLocation();
   }
 
-  /// Sends this phone's location to a radio that has no GPS of its own, so
-  /// the radio can use it (MeshUSF firmware posts it from the radio's
-  /// Location menu). Skipped when the radio has GPS, when the user set a
-  /// location by hand, when sharing is turned off, or when the phone has not
-  /// moved [_phoneLocationMinMoveMeters] since the last update.
+  /// The radio no longer holds the phone's location, so send it again even if
+  /// the phone has not moved.
+  void _forgetSentPhoneLocation() {
+    _lastPhoneLocationLat = null;
+    _lastPhoneLocationLon = null;
+    _phoneLocationSkipped = false;
+  }
+
+  /// Sends this phone's location to the radio, so that a radio without GPS, or
+  /// without a GPS signal, can still use it (MeshUSF firmware posts it from the
+  /// radio's Location menu). Skipped when the user set a location by hand, when
+  /// sharing is turned off, or when the phone has not moved
+  /// [_phoneLocationMinMoveMeters]. In that last case only every second time:
+  /// the radio has to hear now and then that the location is still current.
   Future<void> syncPhoneLocationNow() async {
     if (!isConnected || _phoneLocationSyncing) return;
     if (!(_appSettingsService?.settings.sharePhoneLocationWithRadio ?? true)) {
       return;
     }
-    if (hasGps || manualLocation != null) return;
+    if (manualLocation != null) return;
     _phoneLocationSyncing = true;
     try {
       final coordinates =
           await LocationSharingService.getDeviceCoordinatesForRadio();
-      if (!isConnected || hasGps || manualLocation != null) return;
+      if (!isConnected || manualLocation != null) return;
       final lastLat = _lastPhoneLocationLat;
       final lastLon = _lastPhoneLocationLon;
       if (lastLat != null &&
@@ -5655,15 +5681,21 @@ class MeshCoreConnector extends ChangeNotifier {
                 coordinates.latitude,
                 coordinates.longitude,
               ) <
-              _phoneLocationMinMoveMeters) {
+              _phoneLocationMinMoveMeters &&
+          !_phoneLocationSkipped) {
+        _phoneLocationSkipped = true;
         return;
       }
       await sendFrame(
         buildSetAdvertLatLonFrame(coordinates.latitude, coordinates.longitude),
         waitForGenericAck: true,
       );
+      // A radio with GPS may have a fix of its own; its next update tells.
+      final mayHaveOwnFix = hasGps && !radioHasPhoneLocation;
       _lastPhoneLocationLat = coordinates.latitude;
       _lastPhoneLocationLon = coordinates.longitude;
+      _phoneLocationSkipped = false;
+      if (mayHaveOwnFix) return;
       _selfLatitude = coordinates.latitude;
       _selfLongitude = coordinates.longitude;
       notifyListeners();
@@ -8046,6 +8078,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _reconnectTimer?.cancel();
     _batteryPollTimer?.cancel();
     _gpsLocationPollTimer?.cancel();
+    _phoneLocationTimer?.cancel();
     _radioStatsPollTimer?.cancel();
     radioStatsNotifier.dispose();
     _receivedFramesController.close();
