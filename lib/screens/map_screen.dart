@@ -3151,7 +3151,7 @@ class _MapScreenState extends State<MapScreen>
             sourceLabel: channel.name.isEmpty
                 ? 'Channel ${channel.index}'
                 : channel.name,
-            timestamp: message.timestamp,
+            timestamp: message.displayTime,
             isChannel: true,
             isPublicChannel: isPublic,
           ),

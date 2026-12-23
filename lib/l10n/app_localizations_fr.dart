@@ -2076,6 +2076,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chat_newMessages => 'Nouveaux messages';
 
   @override
+  String chat_receivedAt(String time) {
+    return 'Reçu $time';
+  }
+
+  @override
   String get chat_today => 'Aujourd\'hui';
 
   @override
@@ -4162,6 +4167,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get channelPath_timeLabel => 'Temps';
+
+  @override
+  String get channelPath_senderClockLabel => 'Horloge de l\'expéditeur';
+
+  @override
+  String channelPath_senderClockWrong(String time) {
+    return '$time (incorrecte)';
+  }
 
   @override
   String get channelPath_repeatsLabel => 'Répétitions';

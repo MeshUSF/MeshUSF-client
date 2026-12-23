@@ -80,6 +80,7 @@ Tap a channel card to open the channel chat screen.
 - Reverse-scrolling list (newest at bottom)
 - **Incoming messages**: Colored avatar with sender's initial (or first emoji if name starts with one; color is deterministic from sender name hash), sender name in primary color, message bubble
 - **Outgoing messages**: Primary container color bubble with a small status icon: pending (clock), sent (checkmark), or failed (red error circle)
+- **Messages from a radio with a wrong clock**: Shown at the time they really came in, not under the old (or future) date the radio put on them. "Received 14:32" means that only the time the app got the message is known, because it waited in the radio. The message details also show the sender's clock
 - Automatic older-message loading on scroll-to-top
 - Jump-to-bottom button when scrolled up
 - **Pinch-to-zoom**: Two-finger zoom (0.8x–1.8x) and double-tap to reset text size

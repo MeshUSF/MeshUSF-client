@@ -1574,6 +1574,15 @@
   "channelPath_messageDetails": "Detalles del mensaje",
   "channelPath_senderLabel": "Remitente",
   "channelPath_timeLabel": "Hora",
+  "channelPath_senderClockLabel": "Reloj del remitente",
+  "channelPath_senderClockWrong": "{time} (incorrecto)",
+  "@channelPath_senderClockWrong": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "channelPath_repeatsLabel": "Repetir",
   "channelPath_pathLabel": "Ruta {index}",
   "channelPath_observedLabel": "Observado",
@@ -3157,6 +3166,14 @@
   "chat_removeGif": "Quitar GIF",
   "chat_cancelReply": "Cancelar respuesta",
   "chat_viewPathOnMap": "Ver la ruta en el mapa",
+  "chat_receivedAt": "Recibido {time}",
+  "@chat_receivedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "chat_today": "Hoy",
   "chat_yesterday": "Ayer",
   "map_centerOnMe": "Centrar en mi ubicación",

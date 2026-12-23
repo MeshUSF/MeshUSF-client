@@ -3664,6 +3664,12 @@ abstract class AppLocalizations {
   /// **'New messages'**
   String get chat_newMessages;
 
+  /// No description provided for @chat_receivedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Received {time}'**
+  String chat_receivedAt(String time);
+
   /// No description provided for @chat_today.
   ///
   /// In en, this message translates to:
@@ -7177,6 +7183,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Time'**
   String get channelPath_timeLabel;
+
+  /// No description provided for @channelPath_senderClockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender\'s clock'**
+  String get channelPath_senderClockLabel;
+
+  /// No description provided for @channelPath_senderClockWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} (wrong)'**
+  String channelPath_senderClockWrong(String time);
 
   /// No description provided for @channelPath_repeatsLabel.
   ///

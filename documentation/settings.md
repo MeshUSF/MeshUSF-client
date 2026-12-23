@@ -171,7 +171,7 @@ One-tap device operations:
 
 | Action | Description |
 |---|---|
-| Sync Time | Sends current Unix timestamp to the device |
+| Sync Time | Reads the device's clock, then sends it the current Unix timestamp |
 | Refresh Contacts | Re-requests the full contact list |
 | Reboot Device | Confirmation dialog → reboots the device (shown in warning color) |
 | Delete All Paths | Confirmation dialog → clears all stored routing paths (shown in alert color) |

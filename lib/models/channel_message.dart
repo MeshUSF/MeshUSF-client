@@ -36,6 +36,14 @@ class ChannelMessage {
   final MessageTranslationStatus translationStatus;
   final String? translationModelId;
   final DateTime timestamp;
+
+  /// When this was really sent, if [timestamp] is wrong because the sender's
+  /// clock is. [timestamp] itself is never changed: it is part of the packet,
+  /// and repeats and reactions are matched by it.
+  final DateTime? correctedTime;
+
+  /// True when [correctedTime] is only when this app collected the message.
+  final bool isArrivalTime;
   final bool isOutgoing;
   final ChannelMessageStatus status;
   final List<Repeat> repeats;
@@ -63,6 +71,8 @@ class ChannelMessage {
     this.translationStatus = MessageTranslationStatus.none,
     this.translationModelId,
     required this.timestamp,
+    this.correctedTime,
+    this.isArrivalTime = false,
     required this.isOutgoing,
     this.status = ChannelMessageStatus.pending,
     this.repeats = const [],
@@ -92,7 +102,12 @@ class ChannelMessage {
   String? get senderKeyHex =>
       senderKey != null ? pubKeyToHex(senderKey!) : null;
 
+  /// The time to show, and to sort by.
+  DateTime get displayTime => correctedTime ?? timestamp;
+
   ChannelMessage copyWith({
+    DateTime? correctedTime,
+    bool? isArrivalTime,
     ChannelMessageStatus? status,
     List<Repeat>? repeats,
     int? repeatCount,
@@ -130,6 +145,8 @@ class ChannelMessage {
           ? this.translationModelId
           : translationModelId as String?,
       timestamp: timestamp,
+      correctedTime: correctedTime ?? this.correctedTime,
+      isArrivalTime: isArrivalTime ?? this.isArrivalTime,
       isOutgoing: isOutgoing,
       status: status ?? this.status,
       repeats: repeats ?? this.repeats,

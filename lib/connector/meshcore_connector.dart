@@ -55,6 +55,7 @@ import '../storage/contact_store.dart';
 import '../storage/message_store.dart';
 import '../storage/manual_location_store.dart';
 import '../storage/private_message_retry_store.dart';
+import '../storage/queue_sync_store.dart';
 import '../storage/unread_store.dart';
 import '../review_mode/review_mode_storage.dart';
 import '../review_mode/review_radio.dart';
@@ -64,6 +65,7 @@ import '../utils/contact_qr.dart';
 import '../utils/platform_info.dart';
 import 'meshcore_uuids.dart';
 import 'meshcore_protocol.dart';
+import 'message_clock.dart';
 import 'pending_command_replies.dart';
 
 class MeshCoreTransportWriteException implements Exception {
@@ -422,6 +424,10 @@ class MeshCoreConnector extends ChangeNotifier {
   final ChannelRegionStore _channelRegionStore = ChannelRegionStore();
   final ContactSettingsStore _contactSettingsStore = ContactSettingsStore();
   final ManualLocationStore _manualLocationStore = ManualLocationStore();
+  final QueueSyncStore _queueSyncStore = QueueSyncStore();
+  final MessageClock _messageClock = MessageClock();
+  String? _messageClockRadioKey;
+  bool _askedRadioTime = false; // Since this connection began.
   final ContactStore _contactStore = ContactStore();
   final ContactDiscoveryStore _discoveryContactStore = ContactDiscoveryStore();
   final ChannelStore _channelStore = ChannelStore();
@@ -3125,6 +3131,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _lastZeroHopAdvertLatitude = null;
     _lastZeroHopAdvertLongitude = null;
     _awaitingSelfInfo = false;
+    _askedRadioTime = false;
     _webInitialHandshakeRequestSent = false;
     _selfInfoRetryTimer?.cancel();
     _selfInfoRetryTimer = null;
@@ -4772,8 +4779,17 @@ class MeshCoreConnector extends ChangeNotifier {
   Future<void> syncTime() async {
     if (!isConnected) return;
 
+    await _askRadioTime();
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     await sendFrame(buildSetDeviceTimeFrame(now));
+  }
+
+  /// Messages the radio sent while its clock was wrong wait in its queue; its
+  /// time tells how far off they are. So this has to go out before its clock
+  /// is set, and before the first message is requested: it answers in order.
+  Future<void> _askRadioTime() async {
+    await sendFrame(buildGetDeviceTimeFrame());
+    _askedRadioTime = true;
   }
 
   Future<void> syncQueuedMessages({bool force = false}) async {
@@ -4819,6 +4835,7 @@ class MeshCoreConnector extends ChangeNotifier {
     );
 
     try {
+      if (!_askedRadioTime) await _askRadioTime();
       await sendFrame(buildSyncNextMessageFrame());
     } catch (e) {
       debugPrint('[QueueSync] Error sending sync request: $e');
@@ -5362,7 +5379,11 @@ class MeshCoreConnector extends ChangeNotifier {
         _handleNoMoreMessages();
         break;
       case pushCodeMsgWaiting:
+        _messageClock.onMessageWaiting(now: DateTime.now());
         unawaited(syncQueuedMessages(force: true));
+        break;
+      case respCodeCurrTime:
+        _handleRadioTime(frame);
         break;
       case pushCodeSendConfirmed:
         _handleSendConfirmed(frame);
@@ -5569,6 +5590,11 @@ class MeshCoreConnector extends ChangeNotifier {
     _discoveryContactStore.setPublicKeyHex = selfPublicKeyHex;
     _pathHistoryService?.setDevicePublicKey(selfPublicKeyHex);
     _privateMessageRetryStore.setPublicKeyHex = selfPublicKeyHex;
+    _messageClock.onConnected(
+      queueEmptyAt: _queueSyncStore.load(selfPublicKeyHex),
+      sameRadio: _messageClockRadioKey == selfPublicKeyHex,
+    );
+    _messageClockRadioKey = selfPublicKeyHex;
 
     // Now that we have self info, we can load all the persisted data for this node
     _loadChannelOrder();
@@ -5680,8 +5706,37 @@ class MeshCoreConnector extends ChangeNotifier {
     _isSyncingQueuedMessages = false;
     _queuedMessageSyncInFlight = false;
     _queueSyncRetries = 0; // Reset retry counter on successful completion
+    final now = DateTime.now();
+    _messageClock.onQueueEmpty(now: now);
+    unawaited(_queueSyncStore.save(selfPublicKeyHex, now));
     notifyListeners();
     _continueAfterQueuedMessageSync();
+  }
+
+  void _handleRadioTime(Uint8List frame) {
+    if (frame.length < 5) return;
+    _messageClock.onRadioTime(
+      DateTime.fromMillisecondsSinceEpoch(readUint32LE(frame, 1) * 1000),
+      now: DateTime.now(),
+    );
+  }
+
+  /// [message] with the time to show, when its sender's clock is wrong.
+  ChannelMessage _withCorrectedTime(
+    ChannelMessage message, {
+    bool isLive = false,
+  }) {
+    final corrected = _messageClock.check(
+      message.timestamp,
+      now: DateTime.now(),
+      isLive: isLive,
+      sentByRadio: message.isOutgoing,
+    );
+    if (corrected == null) return message;
+    return message.copyWith(
+      correctedTime: corrected.time,
+      isArrivalTime: corrected.isArrival,
+    );
   }
 
   bool _shouldDeferQueuedContactMessage(Uint8List frame) {
@@ -6700,14 +6755,21 @@ class MeshCoreConnector extends ChangeNotifier {
         parsed.timestamp.millisecondsSinceEpoch ~/ 1000,
         '${parsed.senderName}: ${parsed.text}',
       );
-      final message = parsed.copyWith(packetHash: contentHash);
+      // The echoes of a message the radio sent itself carry the hash of the
+      // raw packet. A content hash here would make each echo look like a
+      // different message, so leave it to the first echo to fill in.
+      final message = _withCorrectedTime(
+        parsed.isOutgoing ? parsed : parsed.copyWith(packetHash: contentHash),
+      );
       _updateContactLastMessageAtByName(
         message.senderName,
-        message.timestamp,
+        message.displayTime,
         pathBytes: message.pathBytes,
         pathHashWidth: message.pathHashWidth,
       );
-      final isNew = _addChannelMessage(message.channelIndex!, message);
+      final isNew = message.isOutgoing
+          ? _addMessageSentByRadio(message.channelIndex!, message)
+          : _addChannelMessage(message.channelIndex!, message);
       _maybeIncrementChannelUnread(message, isNew: isNew);
       notifyListeners();
       if (isNew && !message.isOutgoing) {
@@ -6772,24 +6834,29 @@ class MeshCoreConnector extends ChangeNotifier {
             packet.payload,
           );
 
-          final message = ChannelMessage(
-            senderKey: null,
-            senderName: parsed.senderName,
-            text: decodedText,
-            timestamp: DateTime.fromMillisecondsSinceEpoch(timestampRaw * 1000),
-            isOutgoing: false,
-            status: ChannelMessageStatus.sent,
-            pathLength: packet.isFlood ? packet.hopCount : 0,
-            pathHashWidth: packet.pathHashWidth,
-            pathBytes: packet.pathBytes,
-            channelIndex: channel.index,
-            region: _resolveTransportRegion(packet),
-            packetHash: pktHash,
+          final message = _withCorrectedTime(
+            ChannelMessage(
+              senderKey: null,
+              senderName: parsed.senderName,
+              text: decodedText,
+              timestamp: DateTime.fromMillisecondsSinceEpoch(
+                timestampRaw * 1000,
+              ),
+              isOutgoing: false,
+              status: ChannelMessageStatus.sent,
+              pathLength: packet.isFlood ? packet.hopCount : 0,
+              pathHashWidth: packet.pathHashWidth,
+              pathBytes: packet.pathBytes,
+              channelIndex: channel.index,
+              region: _resolveTransportRegion(packet),
+              packetHash: pktHash,
+            ),
+            isLive: true,
           );
 
           _updateContactLastMessageAtByName(
             parsed.senderName,
-            message.timestamp,
+            message.displayTime,
             pathBytes: message.pathBytes,
             pathHashWidth: message.pathHashWidth,
           );
@@ -7559,6 +7626,8 @@ class MeshCoreConnector extends ChangeNotifier {
           translationStatus: message.translationStatus,
           translationModelId: message.translationModelId,
           timestamp: message.timestamp,
+          correctedTime: message.correctedTime,
+          isArrivalTime: message.isArrivalTime,
           isOutgoing: message.isOutgoing,
           status: message.status,
           repeats: message.repeats,
@@ -7628,6 +7697,47 @@ class MeshCoreConnector extends ChangeNotifier {
     // Save to persistent storage
     _channelMessageStore.saveChannelMessages(channelIndex, messages);
     return isNew;
+  }
+
+  /// Adds the radio's copy of a message it sent itself. A repeater's echo can
+  /// get here first, when the app is still busy connecting; that echo was filed
+  /// as an incoming message, and becomes this one.
+  bool _addMessageSentByRadio(int channelIndex, ChannelMessage message) {
+    final messages = _channelMessages[channelIndex];
+    final index =
+        messages?.lastIndexWhere(
+          (m) =>
+              m.timestamp == message.timestamp &&
+              m.senderName == message.senderName &&
+              _sameChannelText(m.text, message.text),
+        ) ??
+        -1;
+    if (index < 0) return _addChannelMessage(channelIndex, message);
+
+    final echo = messages![index];
+    if (echo.isOutgoing) return false; // The same copy again.
+    final newerIncoming = messages
+        .skip(index + 1)
+        .where((m) => !m.isOutgoing)
+        .length;
+    messages[index] = message.copyWith(
+      repeatCount: echo.repeatCount + 1,
+      pathLength: echo.pathLength,
+      pathHashWidth: echo.pathHashWidth,
+      pathBytes: echo.pathBytes,
+      pathVariants: echo.pathVariants,
+      region: echo.region,
+      packetHash: echo.packetHash,
+      reactions: echo.reactions,
+    );
+    _channelMessageStore.saveChannelMessages(channelIndex, messages);
+
+    final channel = _findChannelByIndex(channelIndex);
+    if (channel != null && channel.unreadCount > newerIncoming) {
+      setChannelUnreadCount(channelIndex, channel.unreadCount - 1);
+      _recalculateCachedChannelsUnreadTotal();
+    }
+    return false;
   }
 
   ChannelMessage? _findMessageBySender(

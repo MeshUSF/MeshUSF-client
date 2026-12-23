@@ -192,7 +192,9 @@ Sender key, text, timestamp, outgoing flag, status (pending/sent/delivered/faile
 ### Channel Message
 Sender name, text, timestamp, status (pending/sent/failed), repeater hops, path variants, channel index, reactions, reply threading fields, and nullable `region`. Outgoing messages snapshot the send region; incoming region names are resolved from raw transport-flood metadata when possible. See [regions](regions.md).
 
-MeshUSF firmware can send a channel message from the radio itself (for example a canned code chosen with the radio's button) and then hands the app a copy as `RESP_CODE_CHANNEL_MSG_RECV_V3`. In that copy, byte 3 (otherwise reserved and always 0 in stock firmware) has bit 7 (`0x80`, `channelMsgFlagSentByRadio`) set. The app shows such a message as outgoing (sent from this device) with no notification or unread count, instead of dropping it as an echo of its own name. Version 2 frames have no spare byte and carry no flag.
+MeshUSF firmware can send a channel message from the radio itself (for example a canned code chosen with the radio's button) and then hands the app a copy as `RESP_CODE_CHANNEL_MSG_RECV_V3`. In that copy, byte 3 (otherwise reserved and always 0 in stock firmware) has bit 7 (`0x80`, `channelMsgFlagSentByRadio`) set. The app shows such a message as outgoing (sent from this device) with no notification or unread count, instead of dropping it as an echo of its own name. Version 2 frames have no spare byte and carry no flag. Repeater echoes of the message count as repeats of that copy, whichever of the two arrives first.
+
+The timestamp is the sender's clock and is part of the packet: repeats and reactions are matched by it, so it is stored unchanged. When it cannot be right, the message also gets a corrected time, used for sorting and display (`MessageClock`). It cannot be right when it is in the future, when a message heard live is not from now, or when a queued message is older than the last time the radio's queue was empty. If a radio's own clock was wrong, the messages it sent before the app set it are shifted by the same amount; for this the app reads the clock with `CMD_GET_DEVICE_TIME` just before `CMD_SET_DEVICE_TIME`. Two minutes of difference are tolerated.
 
 ### Channel
 Index (0 through the firmware-reported channel limit minus one), name, 16-byte PSK, unread count. PSK derivation methods for hashtag (SHA-256) and community (HMAC-SHA256) channels.
@@ -209,6 +211,7 @@ Message/contact metadata and preferences use `SharedPreferences` (JSON-serialize
 | Contacts | `contacts<pubKey10>` | Per device identity |
 | Messages | `messages_<pubKey10><contactKey>` | Per device + contact |
 | Channel Messages | `channel_messages_<pubKey10><index>` | Per device + channel |
+| Last empty queue | `queue_empty_at_<pubKey10>` | Per device identity |
 | Channels | `channels<pubKey10>` | Per device identity |
 | Channel Order | `channel_order_<pubKey10>` | Per device identity |
 | Contact Groups | `contact_groups<pubKey10>` | Per device identity |

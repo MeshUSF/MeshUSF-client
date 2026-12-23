@@ -1090,6 +1090,14 @@
   },
   "chat_markAsUnread": "Mark as Unread",
   "chat_newMessages": "New messages",
+  "chat_receivedAt": "Received {time}",
+  "@chat_receivedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "chat_today": "Today",
   "chat_yesterday": "Yesterday",
   "chat_openLink": "Open Link?",
@@ -2158,6 +2166,15 @@
   "channelPath_messageDetails": "Message Details",
   "channelPath_senderLabel": "Sender",
   "channelPath_timeLabel": "Time",
+  "channelPath_senderClockLabel": "Sender's clock",
+  "channelPath_senderClockWrong": "{time} (wrong)",
+  "@channelPath_senderClockWrong": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "channelPath_repeatsLabel": "Repeats",
   "channelPath_pathLabel": "Path {index}",
   "channelPath_observedLabel": "Observed",
