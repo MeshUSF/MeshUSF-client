@@ -275,7 +275,7 @@ Remote repeater CLI commands use the text-message command with `txtTypeCliData`,
 
 See `buildSendCliCommandFrame()` (takes the repeater public key) in [meshcore_protocol.dart](../lib/connector/meshcore_protocol.dart). The companion's local CLI command (`CMD_RUN_CLI_COMMAND`, 66) is not used by the app. Companion reboot uses `buildRebootFrame()`; remote repeater reboot is a CLI command.
 
-Reactions use `r:<four-hex message hash>:<two-hex emoji index>`. Channel replies use `@[senderName] text`; location pins use `m:<lat>,<lon>|<label>|...`. These are application conventions and require compatible clients for special rendering.
+Reactions use `r:<four-hex message hash>:<two-hex emoji index>`. Channel replies use `@[senderName] text`; location pins use `m:<lat>,<lon>|<label>|...`; radios with MeshUSF firmware send their own location as `POS <lat>,<lon> (<source>)`. These are application conventions and require compatible clients for special rendering.
 
 Manual self-location source tracking is stored locally per companion public key; it is not a firmware response field. Setting or reverting a manual location reuses `CMD_SET_ADVERT_LATLON` (14) and waits for its OK/ERR before changing the app's selected source. Revert writes a newer radio fix or the saved pre-override GPS coordinates when available, otherwise `(0,0)` (the app's unset-radio-location value), then requests `CMD_APP_START` for fresh self-info. No new command or frame format is introduced. See [map and location](map-and-location.md).
 

@@ -44,6 +44,7 @@ import '../widgets/repeater_login_dialog.dart';
 import '../widgets/room_login_dialog.dart';
 import '../widgets/pin_color_dialog.dart';
 import '../helpers/guessed_location_estimator.dart';
+import '../helpers/radio_location.dart';
 import '../helpers/snack_bar_builder.dart';
 import 'repeater_hub_screen.dart';
 import 'settings_screen.dart';
@@ -350,10 +351,11 @@ class _MapScreenState extends State<MapScreen>
     // If this screen was opened to highlight a marker, and that marker
     // was previously removed, re-enable it now that we've loaded the saved
     // removed IDs.
-    if (widget.highlightMarkerKey != null &&
-        _removedMarkerIds.contains(widget.highlightMarkerKey)) {
-      final updated = Set<String>.from(_removedMarkerIds);
-      updated.remove(widget.highlightMarkerKey);
+    final key = widget.highlightMarkerKey;
+    bool isHighlighted(String id) => id == key || id.startsWith('$key@');
+    if (key != null && _removedMarkerIds.any(isHighlighted)) {
+      final updated = Set<String>.from(_removedMarkerIds)
+        ..removeWhere(isHighlighted);
       if (!mounted) return;
       setState(() {
         _removedMarkerIds = updated;
@@ -538,10 +540,17 @@ class _MapScreenState extends State<MapScreen>
                   .where(
                     (marker) =>
                         !_hiddenMarkerIds.contains(marker.id) &&
-                        !_removedMarkerIds.contains(marker.id),
+                        !_removedMarkerIds.contains(marker.removalId),
                   )
                   .toList()
             : <_SharedMarker>[];
+        // A radio's location opened from chat has the highlight pin in place of
+        // its flag, which would cover it.
+        bool isHighlighted(_SharedMarker marker) =>
+            marker.radioSource != null &&
+            showHighlightPin &&
+            marker.id == pin?.id &&
+            marker.position == pin?.position;
 
         // Filter by time
         final now = DateTime.now();
@@ -1157,7 +1166,17 @@ class _MapScreenState extends State<MapScreen>
                           showLabels: _showNodeLabels,
                           selectedContact: selectedContact,
                         ),
-                        ...sharedMarkers.map(_buildSharedMarker),
+                        ...sharedMarkers
+                            .where((marker) => !isHighlighted(marker))
+                            .map(_buildSharedMarker),
+                        if (_showNodeLabels)
+                          for (final marker in sharedMarkers)
+                            if (marker.radioSource != null)
+                              _buildNodeLabelMarker(
+                                point: marker.position,
+                                label: marker.fromName,
+                                height: 32,
+                              ),
                         if (_showNodeLabels && selfPosition != null)
                           _buildNodeLabelMarker(
                             point: selfPosition,
@@ -2063,7 +2082,12 @@ class _MapScreenState extends State<MapScreen>
     );
   }
 
-  Marker _buildNodeLabelMarker({required LatLng point, required String label}) {
+  /// A name above whatever is at [point], which is [height] tall.
+  Marker _buildNodeLabelMarker({
+    required LatLng point,
+    required String label,
+    double height = 20,
+  }) {
     return Marker(
       point: point,
       width: 120,
@@ -2071,7 +2095,7 @@ class _MapScreenState extends State<MapScreen>
       alignment: Alignment.topCenter,
       child: IgnorePointer(
         child: Transform.translate(
-          offset: const Offset(0, -20),
+          offset: Offset(0, -height),
           child: FittedBox(
             fit: BoxFit.contain,
             child: Container(
@@ -3112,7 +3136,9 @@ class _MapScreenState extends State<MapScreen>
           _SharedMarker(
             id: key,
             position: payload.position,
-            label: payload.label.isEmpty
+            label: payload.radioSource != null
+                ? fromName
+                : payload.label.isEmpty
                 ? context.l10n.map_sharedPin
                 : payload.label,
             flags: payload.flags,
@@ -3121,6 +3147,7 @@ class _MapScreenState extends State<MapScreen>
             timestamp: message.timestamp,
             isChannel: false,
             isPublicChannel: false,
+            radioSource: payload.radioSource,
           ),
         );
       }
@@ -3143,7 +3170,9 @@ class _MapScreenState extends State<MapScreen>
           _SharedMarker(
             id: key,
             position: payload.position,
-            label: payload.label.isEmpty
+            label: payload.radioSource != null
+                ? message.senderName
+                : payload.label.isEmpty
                 ? context.l10n.map_sharedPin
                 : payload.label,
             flags: payload.flags,
@@ -3154,6 +3183,7 @@ class _MapScreenState extends State<MapScreen>
             timestamp: message.timestamp,
             isChannel: true,
             isPublicChannel: isPublic,
+            radioSource: payload.radioSource,
           ),
         );
       }
@@ -3193,9 +3223,9 @@ class _MapScreenState extends State<MapScreen>
       height: 60,
       child: GestureDetector(
         onTap: () async {
-          if (_removedMarkerIds.contains(marker.id)) {
+          if (_removedMarkerIds.contains(marker.removalId)) {
             setState(() {
-              _removedMarkerIds.remove(marker.id);
+              _removedMarkerIds.remove(marker.removalId);
             });
             await _markerService.saveRemovedIds(_removedMarkerIds);
           }
@@ -3478,7 +3508,12 @@ class _MapScreenState extends State<MapScreen>
             ),
             _buildInfoRow(
               context.l10n.map_location,
-              '${marker.position.latitude.toStringAsFixed(6)}, ${marker.position.longitude.toStringAsFixed(6)}',
+              [
+                '${marker.position.latitude.toStringAsFixed(6)}, ${marker.position.longitude.toStringAsFixed(6)}',
+                if (marker.radioSource case final source?
+                    when source.isNotEmpty)
+                  source,
+              ].join('\n'),
             ),
             if (marker.flags.isNotEmpty)
               _buildInfoRow(context.l10n.map_flags, marker.flags),
@@ -3500,8 +3535,8 @@ class _MapScreenState extends State<MapScreen>
             ),
             onPressed: () async {
               setState(() {
-                _hiddenMarkerIds.add(marker.id);
-                _removedMarkerIds.add(marker.id);
+                if (marker.radioSource == null) _hiddenMarkerIds.add(marker.id);
+                _removedMarkerIds.add(marker.removalId);
               });
               await _markerService.saveRemovedIds(_removedMarkerIds);
               if (dialogContext.mounted) {
@@ -4589,17 +4624,33 @@ class MarkerPayload {
   final String label;
   final String flags;
 
+  /// [RadioLocation.source] of a location sent from a radio; null for a pin
+  /// shared from an app. It changes with every post, so it is not part of the
+  /// label: all posts of one sender are the same marker, which moves.
+  final String? radioSource;
+
   MarkerPayload({
     required this.position,
     required this.label,
     required this.flags,
+    this.radioSource,
   });
 }
 
 /// Parse a shared marker text message of the form
-/// `m:<lat>,<lon>|<label>|<flags>` and return a [MarkerPayload].
+/// `m:<lat>,<lon>|<label>|<flags>`, or a [RadioLocation], and return a
+/// [MarkerPayload].
 MarkerPayload? parseMarkerText(String text) {
   final trimmed = text.trim();
+  final radioLocation = RadioLocation.parse(trimmed);
+  if (radioLocation != null) {
+    return MarkerPayload(
+      position: radioLocation.position,
+      label: '',
+      flags: '',
+      radioSource: radioLocation.source,
+    );
+  }
   final match = RegExp(
     r'm:([\-0-9.]+),([\-0-9.]+)\|([^|]*)\|(.*)',
   ).firstMatch(trimmed);
@@ -4639,6 +4690,7 @@ class _SharedMarker {
   final DateTime timestamp;
   final bool isChannel;
   final bool isPublicChannel;
+  final String? radioSource;
   final List<LatLng> history;
 
   _SharedMarker({
@@ -4651,8 +4703,15 @@ class _SharedMarker {
     required this.timestamp,
     required this.isChannel,
     required this.isPublicChannel,
+    this.radioSource,
     this.history = const [],
   });
+
+  /// What "Remove" remembers. For a radio's location that is this post only:
+  /// the marker stands for a person, who has to show up again when they send a
+  /// new one.
+  String get removalId =>
+      radioSource == null ? id : '$id@${timestamp.millisecondsSinceEpoch}';
 
   _SharedMarker copyWithHistory(List<LatLng> newHistory) {
     return _SharedMarker(
@@ -4665,6 +4724,7 @@ class _SharedMarker {
       timestamp: timestamp,
       isChannel: isChannel,
       isPublicChannel: isPublicChannel,
+      radioSource: radioSource,
       history: newHistory,
     );
   }

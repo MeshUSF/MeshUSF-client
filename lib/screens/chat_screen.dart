@@ -41,6 +41,7 @@ import 'map_screen.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/gif_message.dart';
 import '../widgets/jump_to_bottom_button.dart';
+import '../widgets/location_share_button.dart';
 import '../widgets/gif_picker.dart';
 import '../widgets/message_translation_button.dart';
 import '../widgets/routing_sheet.dart';
@@ -1973,6 +1974,41 @@ class _MessageBubble extends StatelessWidget {
     String senderName, {
     Widget? trailing,
   }) {
+    final radioSource = poi.radioSource;
+
+    void openMap() {
+      final selfName =
+          context.read<MeshCoreConnector>().selfName ?? context.l10n.chat_me;
+      final fromName = message.isOutgoing ? selfName : senderName;
+      final key = buildSharedMarkerKey(
+        sourceId: sourceId,
+        label: poi.label,
+        fromName: fromName,
+        flags: poi.flags,
+        isChannel: false,
+      );
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MapScreen(
+            highlightPosition: poi.position,
+            highlightLabel: radioSource == null ? poi.label : fromName,
+            highlightMarkerKey: key,
+            allowPop: radioSource != null,
+          ),
+        ),
+      );
+    }
+
+    if (radioSource != null) {
+      return LocationShareButton(
+        position: poi.position,
+        details: radioSource,
+        textScale: textScale,
+        onPressed: openMap,
+      );
+    }
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -1980,29 +2016,7 @@ class _MessageBubble extends StatelessWidget {
           icon: Icon(Icons.location_on_outlined, color: textColor),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-          onPressed: () async {
-            final selfName =
-                context.read<MeshCoreConnector>().selfName ??
-                context.l10n.chat_me;
-            final fromName = message.isOutgoing ? selfName : senderName;
-            final key = buildSharedMarkerKey(
-              sourceId: sourceId,
-              label: poi.label,
-              fromName: fromName,
-              flags: poi.flags,
-              isChannel: false,
-            );
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => MapScreen(
-                  highlightPosition: poi.position,
-                  highlightLabel: poi.label,
-                  highlightMarkerKey: key,
-                ),
-              ),
-            );
-          },
+          onPressed: openMap,
         ),
         const SizedBox(width: 8),
         Expanded(

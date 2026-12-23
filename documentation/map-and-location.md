@@ -61,6 +61,10 @@ Location pins shared in chat messages are displayed as flags:
 
 Tap a pin to see its info. Options to "Hide" (session only) or "Remove" (persistent).
 
+[Locations sent from a radio](chat-and-messaging.md#sharing-your-location) are flags too. Each sender has one flag per chat, at the position they sent last, with a line along the earlier ones. From zoom level 14 the flag shows the sender's name. Its info says where the radio got the position and how old it was, for example "GPS, 12m ago". **Remove** lasts until the sender's next location.
+
+![A radio's location opened from chat](../docs/screenshots/radio-location-map.png)
+
 ### Highlighted Location Pin
 
 When you open a location from chat, a colored pin-shaped icon marks it, with its visible pointed tip anchored to the location as you zoom. Tap the pin to show a small info card beside it. The card follows the pin as you pan and zoom, and the rest of the map stays interactive. Close a visible card with its close button, by tapping the highlighted pin again, or by tapping anywhere outside the card. Taps inside the card, its color-picker dialog, and map drags keep it open. An outside tap clears the selection, so zooming back in will not reopen a dismissed card.
