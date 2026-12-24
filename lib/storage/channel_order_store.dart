@@ -12,6 +12,10 @@ class ChannelOrderStore {
 
   String get keyFor => '$_keyPrefix$publicKeyHex';
 
+  /// Whether channels were dragged into an order, on any radio.
+  static bool get hasSavedOrder =>
+      PrefsManager.instance.getKeys().any((key) => key.startsWith(_keyPrefix));
+
   Future<void> saveChannelOrder(List<int> order) async {
     if (publicKeyHex.isEmpty) {
       appLogger.warn('Public key hex is not set. Cannot save channel order.');
