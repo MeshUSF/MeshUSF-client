@@ -1756,6 +1756,18 @@ abstract class AppLocalizations {
   /// **'Messaging'**
   String get appSettings_messaging;
 
+  /// No description provided for @appSettings_sharePhoneLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Phone Location with Radio'**
+  String get appSettings_sharePhoneLocation;
+
+  /// No description provided for @appSettings_sharePhoneLocationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this phone\'s location to the radio every few minutes, for when the radio has no GPS signal'**
+  String get appSettings_sharePhoneLocationSubtitle;
+
   /// No description provided for @appSettings_clearPathOnMaxRetry.
   ///
   /// In en, this message translates to:

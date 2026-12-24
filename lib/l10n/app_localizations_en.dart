@@ -945,6 +945,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appSettings_messaging => 'Messaging';
 
   @override
+  String get appSettings_sharePhoneLocation =>
+      'Share Phone Location with Radio';
+
+  @override
+  String get appSettings_sharePhoneLocationSubtitle =>
+      'Send this phone\'s location to the radio every few minutes, for when the radio has no GPS signal';
+
+  @override
   String get appSettings_clearPathOnMaxRetry => 'Clear Path on Max Retry';
 
   @override

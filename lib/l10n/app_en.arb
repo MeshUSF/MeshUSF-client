@@ -414,6 +414,8 @@
   "appSettings_advertisementNotifications": "Advertisement Notifications",
   "appSettings_advertisementNotificationsSubtitle": "Show notification when new nodes are discovered",
   "appSettings_messaging": "Messaging",
+  "appSettings_sharePhoneLocation": "Share Phone Location with Radio",
+  "appSettings_sharePhoneLocationSubtitle": "Send this phone's location to the radio every few minutes, for when the radio has no GPS signal",
   "appSettings_clearPathOnMaxRetry": "Clear Path on Max Retry",
   "appSettings_clearPathOnMaxRetrySubtitle": "Reset contact path after 5 failed send attempts",
   "appSettings_pathsWillBeCleared": "Paths will be cleared after 5 failed retries",

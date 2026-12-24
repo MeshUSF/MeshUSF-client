@@ -80,6 +80,7 @@ class AppSettings {
   static const String stadiaDemo = '51bd0381-4685-4666-bae8-48940f6d77c0';
 
   final bool clearPathOnMaxRetry;
+  final bool sharePhoneLocationWithRadio;
   final bool mapShowRepeaters;
   final bool mapShowChatNodes;
   final bool mapShowOtherNodes;
@@ -187,6 +188,7 @@ class AppSettings {
 
   AppSettings({
     this.clearPathOnMaxRetry = false,
+    this.sharePhoneLocationWithRadio = true,
     this.mapShowRepeaters = true,
     this.mapShowChatNodes = true,
     this.mapShowOtherNodes = true,
@@ -266,6 +268,7 @@ class AppSettings {
   Map<String, dynamic> toJson() {
     return {
       'clear_path_on_max_retry': clearPathOnMaxRetry,
+      'share_phone_location_with_radio': sharePhoneLocationWithRadio,
       'map_show_repeaters': mapShowRepeaters,
       'map_show_chat_nodes': mapShowChatNodes,
       'map_show_other_nodes': mapShowOtherNodes,
@@ -346,6 +349,8 @@ class AppSettings {
 
     return AppSettings(
       clearPathOnMaxRetry: json['clear_path_on_max_retry'] as bool? ?? false,
+      sharePhoneLocationWithRadio:
+          json['share_phone_location_with_radio'] as bool? ?? true,
       mapShowRepeaters: json['map_show_repeaters'] as bool? ?? true,
       mapShowChatNodes: json['map_show_chat_nodes'] as bool? ?? true,
       mapShowOtherNodes: json['map_show_other_nodes'] as bool? ?? true,
@@ -489,6 +494,7 @@ class AppSettings {
 
   AppSettings copyWith({
     bool? clearPathOnMaxRetry,
+    bool? sharePhoneLocationWithRadio,
     bool? mapShowRepeaters,
     bool? mapShowChatNodes,
     bool? mapShowOtherNodes,
@@ -552,6 +558,8 @@ class AppSettings {
   }) {
     return AppSettings(
       clearPathOnMaxRetry: clearPathOnMaxRetry ?? this.clearPathOnMaxRetry,
+      sharePhoneLocationWithRadio:
+          sharePhoneLocationWithRadio ?? this.sharePhoneLocationWithRadio,
       mapShowRepeaters: mapShowRepeaters ?? this.mapShowRepeaters,
       mapShowChatNodes: mapShowChatNodes ?? this.mapShowChatNodes,
       mapShowOtherNodes: mapShowOtherNodes ?? this.mapShowOtherNodes,

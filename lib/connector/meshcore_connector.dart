@@ -8,6 +8,7 @@ import 'package:pointycastle/export.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../models/channel.dart';
 import '../models/channel_message.dart';
@@ -22,6 +23,7 @@ import '../helpers/smaz.dart';
 import '../services/app_debug_log_service.dart';
 import '../services/ble_debug_log_service.dart';
 import '../services/linux_ble_error_classifier.dart';
+import '../services/location_sharing_service.dart';
 import '../services/linux_ble_pairing_service_stub.dart'
     if (dart.library.io) '../services/linux_ble_pairing_service.dart';
 import '../services/image_chunk_transport.dart'
@@ -256,6 +258,11 @@ class MeshCoreConnector extends ChangeNotifier {
   StreamSubscription<NotificationReply>? _notificationReplySubscription;
   Timer? _notifyListenersTimer;
   Timer? _selfInfoRetryTimer;
+  Timer? _phoneLocationTimer;
+  bool _phoneLocationSyncing = false;
+  double? _lastPhoneLocationLat;
+  double? _lastPhoneLocationLon;
+  bool _phoneLocationSkipped = false;
   Timer? _reconnectTimer;
   Timer? _batteryPollTimer;
   Timer? _gpsLocationPollTimer;
@@ -566,7 +573,14 @@ class MeshCoreConnector extends ChangeNotifier {
       _manualLocationRadioKey = selfPublicKeyHex;
       _manualLocation = _manualLocationStore.load(selfPublicKeyHex);
     }
-    return _manualLocation;
+    final manual = _manualLocation;
+    // Settings → Location saves the radio's 0,0 ("no location") when its
+    // fields are blank; that is not a location the user chose.
+    if (manual == null ||
+        !hasValidLocation(manual.latitude, manual.longitude)) {
+      return null;
+    }
+    return manual;
   }
 
   List<DirectRepeater> get directRepeaters => _directRepeaters;
@@ -3128,6 +3142,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _webInitialHandshakeRequestSent = false;
     _selfInfoRetryTimer?.cancel();
     _selfInfoRetryTimer = null;
+    _stopPhoneLocationSync();
     _hasReceivedDeviceInfo = false;
     _resetSyncProgressState();
     _bleInitialSyncStarted = false;
@@ -4909,6 +4924,7 @@ class MeshCoreConnector extends ChangeNotifier {
       }
       _selfLatitude = lat;
       _selfLongitude = lon;
+      _forgetSentPhoneLocation();
       _manualLocation = location;
       _manualLocationRadioKey = radioKey;
       notifyListeners();
@@ -4950,6 +4966,7 @@ class MeshCoreConnector extends ChangeNotifier {
       }
       _selfLatitude = lat;
       _selfLongitude = lon;
+      _forgetSentPhoneLocation();
       _manualLocation = null;
       _manualLocationRadioKey = radioKey;
       notifyListeners();
@@ -4958,6 +4975,7 @@ class MeshCoreConnector extends ChangeNotifier {
     } finally {
       _isUpdatingNodeLocation = false;
     }
+    unawaited(syncPhoneLocationNow());
   }
 
   Future<void> setCustomVar(String value) async {
@@ -5592,6 +5610,100 @@ class MeshCoreConnector extends ChangeNotifier {
 
     // Start the serialized initial sync pipeline after SELF_INFO.
     _maybeStartInitialChannelSync();
+    _startPhoneLocationSync();
+  }
+
+  static const _phoneLocationInterval = Duration(minutes: 5);
+  static const _phoneLocationMinMoveMeters = 25.0;
+
+  /// True while the radio only repeats the phone location this app sent it: it
+  /// has no GPS, or no GPS fix. The phone itself then knows better.
+  bool get radioHasPhoneLocation {
+    final lat = _lastPhoneLocationLat;
+    final lon = _lastPhoneLocationLon;
+    final radioLat = selfLatitude;
+    final radioLon = selfLongitude;
+    if (lat == null || lon == null || radioLat == null || radioLon == null) {
+      return false;
+    }
+    const rounding = 2e-6; // The radio stores millionths of a degree.
+    return (radioLat - lat).abs() < rounding &&
+        (radioLon - lon).abs() < rounding;
+  }
+
+  void _startPhoneLocationSync() {
+    if (_phoneLocationTimer != null) return;
+    _phoneLocationTimer = Timer.periodic(
+      _phoneLocationInterval,
+      (_) => unawaited(syncPhoneLocationNow()),
+    );
+    unawaited(syncPhoneLocationNow());
+  }
+
+  void _stopPhoneLocationSync() {
+    _phoneLocationTimer?.cancel();
+    _phoneLocationTimer = null;
+    _forgetSentPhoneLocation();
+  }
+
+  /// The radio no longer holds the phone's location, so send it again even if
+  /// the phone has not moved.
+  void _forgetSentPhoneLocation() {
+    _lastPhoneLocationLat = null;
+    _lastPhoneLocationLon = null;
+    _phoneLocationSkipped = false;
+  }
+
+  /// Sends this phone's location to the radio, so that a radio without GPS, or
+  /// without a GPS signal, can still use it (MeshUSF firmware posts it from the
+  /// radio's Location menu). Skipped when the user set a location by hand, when
+  /// sharing is turned off, or when the phone has not moved
+  /// [_phoneLocationMinMoveMeters]. In that last case only every second time:
+  /// the radio has to hear now and then that the location is still current.
+  Future<void> syncPhoneLocationNow() async {
+    if (!isConnected || _phoneLocationSyncing) return;
+    if (!(_appSettingsService?.settings.sharePhoneLocationWithRadio ?? true)) {
+      return;
+    }
+    if (manualLocation != null) return;
+    _phoneLocationSyncing = true;
+    try {
+      final coordinates =
+          await LocationSharingService.getDeviceCoordinatesForRadio();
+      if (!isConnected || manualLocation != null) return;
+      final lastLat = _lastPhoneLocationLat;
+      final lastLon = _lastPhoneLocationLon;
+      if (lastLat != null &&
+          lastLon != null &&
+          Geolocator.distanceBetween(
+                lastLat,
+                lastLon,
+                coordinates.latitude,
+                coordinates.longitude,
+              ) <
+              _phoneLocationMinMoveMeters &&
+          !_phoneLocationSkipped) {
+        _phoneLocationSkipped = true;
+        return;
+      }
+      await sendFrame(
+        buildSetAdvertLatLonFrame(coordinates.latitude, coordinates.longitude),
+        waitForGenericAck: true,
+      );
+      // A radio with GPS may have a fix of its own; its next update tells.
+      final mayHaveOwnFix = hasGps && !radioHasPhoneLocation;
+      _lastPhoneLocationLat = coordinates.latitude;
+      _lastPhoneLocationLon = coordinates.longitude;
+      _phoneLocationSkipped = false;
+      if (mayHaveOwnFix) return;
+      _selfLatitude = coordinates.latitude;
+      _selfLongitude = coordinates.longitude;
+      notifyListeners();
+    } catch (e) {
+      appLogger.info('Phone location not sent to radio: $e');
+    } finally {
+      _phoneLocationSyncing = false;
+    }
   }
 
   void _handleDeviceInfo(Uint8List frame) {
@@ -7966,6 +8078,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _reconnectTimer?.cancel();
     _batteryPollTimer?.cancel();
     _gpsLocationPollTimer?.cancel();
+    _phoneLocationTimer?.cancel();
     _radioStatsPollTimer?.cancel();
     radioStatsNotifier.dispose();
     _receivedFramesController.close();

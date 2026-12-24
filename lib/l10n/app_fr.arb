@@ -198,6 +198,8 @@
   "appSettings_advertisementNotifications": "Notifications d'annonces",
   "appSettings_advertisementNotificationsSubtitle": "Afficher une notification lors de la découverte de nouveaux nœuds",
   "appSettings_messaging": "Messagerie",
+  "appSettings_sharePhoneLocation": "Partager la position du téléphone avec la radio",
+  "appSettings_sharePhoneLocationSubtitle": "Envoyer la position de ce téléphone à la radio toutes les quelques minutes, au cas où la radio n'aurait pas de signal GPS",
   "appSettings_clearPathOnMaxRetry": "Effacer le chemin après le nombre maximal de tentatives",
   "appSettings_clearPathOnMaxRetrySubtitle": "Réinitialiser le chemin de contact après 5 tentatives d'envoi infructueuses",
   "appSettings_pathsWillBeCleared": "Les chemins seront effacés après 5 échecs.",

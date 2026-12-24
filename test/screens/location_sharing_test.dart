@@ -641,6 +641,8 @@ void main() {
   testWidgets('manual Revert returns to the original radio GPS location', (
     tester,
   ) async {
+    // The app would also give the radio the phone's location: leave that out.
+    platform.locate = () => Future.error(const PositionUpdateException('off'));
     connector
       ..gpsEnabled = true
       ..latitude = 45.5

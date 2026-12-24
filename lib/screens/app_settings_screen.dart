@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -976,6 +977,20 @@ class AppSettingsScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final children = <Widget>[
+      SwitchListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        secondary: const Icon(Icons.my_location_outlined, size: 20),
+        title: Text(context.l10n.appSettings_sharePhoneLocation),
+        subtitle: Text(context.l10n.appSettings_sharePhoneLocationSubtitle),
+        value: settingsService.settings.sharePhoneLocationWithRadio,
+        onChanged: (value) async {
+          await settingsService.setSharePhoneLocationWithRadio(value);
+          if (value && context.mounted) {
+            unawaited(context.read<MeshCoreConnector>().syncPhoneLocationNow());
+          }
+        },
+      ),
+      const Divider(height: 1, indent: 16),
       SwitchListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         secondary: const Icon(Icons.router_outlined, size: 20),
