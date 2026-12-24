@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../storage/channel_order_store.dart';
 import '../storage/prefs_manager.dart';
 import '../utils/contact_search.dart';
 
@@ -25,7 +26,7 @@ class UiViewStateService extends ChangeNotifier {
   ContactTypeFilter _contactsTypeFilter = ContactTypeFilter.all;
 
   String _channelsSearchText = '';
-  ChannelSortOption _channelsSortOption = ChannelSortOption.manual;
+  ChannelSortOption _channelsSortOption = ChannelSortOption.latestMessages;
 
   String get contactsSelectedGroupName => _contactsSelectedGroupName;
   String get contactsSearchText => _contactsSearchText;
@@ -67,13 +68,13 @@ class UiViewStateService extends ChangeNotifier {
     if (channelSortStr != null) {
       _channelsSortOption = ChannelSortOption.values.firstWhere(
         (e) => e.name == channelSortStr,
-        orElse: () => ChannelSortOption.manual,
+        orElse: () => ChannelSortOption.latestMessages,
       );
       return;
     }
 
     // Backward compatibility for old persisted index format.
-    switch (prefs.getInt(_keyChannelsSortIndexLegacy) ?? 0) {
+    switch (prefs.getInt(_keyChannelsSortIndexLegacy)) {
       case 0:
         _channelsSortOption = ChannelSortOption.manual;
         break;
@@ -87,7 +88,10 @@ class UiViewStateService extends ChangeNotifier {
         _channelsSortOption = ChannelSortOption.unread;
         break;
       default:
-        _channelsSortOption = ChannelSortOption.manual;
+        // Channels dragged into an order by hand stay that way.
+        if (ChannelOrderStore.hasSavedOrder) {
+          _channelsSortOption = ChannelSortOption.manual;
+        }
     }
   }
 

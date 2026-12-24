@@ -39,9 +39,9 @@ Pull-to-refresh (swipe down) forces a re-fetch of channels from the device firmw
 
 ### Sorting Options
 
-- **Manual** (default): Drag-and-drop reordering, persisted (drag handles are hidden when a search query is active)
+- **Manual**: Drag-and-drop reordering, persisted (drag handles are hidden when a search query is active)
 - **A–Z**: Alphabetical
-- **Latest messages**: Most recent first
+- **Latest messages** (default): Most recent first
 - **Unread**: Most unread first
 
 ## Adding a Channel

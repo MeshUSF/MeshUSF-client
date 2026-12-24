@@ -330,6 +330,17 @@ class _ChannelsScreenState extends State<ChannelsScreen>
                                   bottom: 88,
                                 ),
                                 itemCount: filteredChannels.length,
+                                // Rows that change places must not fade in again.
+                                findChildIndexCallback: (key) {
+                                  final index = filteredChannels.indexWhere(
+                                    (channel) =>
+                                        key ==
+                                        ValueKey(
+                                          'channel_entrance_${channel.index}',
+                                        ),
+                                  );
+                                  return index < 0 ? null : index;
+                                },
                                 itemBuilder: (context, index) {
                                   final channel = filteredChannels[index];
                                   return _buildChannelTile(
