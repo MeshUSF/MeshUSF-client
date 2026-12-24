@@ -225,7 +225,7 @@ void main() {
       await connector.receive([respCodeNoMoreMessages]);
       await connector.receive([pushCodeMsgWaiting]);
       expect(connector.sentCommands, [
-        ...[cmdGetDeviceTime, cmdSyncNextMessage],
+        ...[cmdGetStats, cmdGetDeviceTime, cmdSyncNextMessage],
         cmdSyncNextMessage,
       ]);
     });
@@ -233,9 +233,10 @@ void main() {
     test('is this radio: its waiting messages get their real time', () async {
       final connector = await _connect();
       await connector.syncTime();
-      expect(connector.sentCommands.reversed.take(2), [
+      expect(connector.sentCommands.reversed.take(3), [
         cmdSetDeviceTime,
         cmdGetDeviceTime,
+        cmdGetStats,
       ], reason: 'the clock is read before it is set');
 
       // Three days in a drawer; a code 10 minutes ago; then the phone.
@@ -249,6 +250,35 @@ void main() {
       final message = connector.messages.single;
       expect(message.displayTime, closeTo(ago(minutes: 10)));
       expect(message.isArrivalTime, isFalse);
+    });
+
+    test('is this radio: one kept while it was off is not moved', () async {
+      final connector = await _connect();
+      // Sent 3 days ago, just before it was switched off. On for a minute.
+      await connector.receive([
+        ...[respCodeStats, statsTypeCore, 0xA0, 0x0F],
+        ...[..._uint32(60), 0, 0, 0],
+      ]);
+      await connector.receive([
+        respCodeCurrTime,
+        ..._uint32(_secs(ago(days: 3))),
+      ]);
+      final before = ago(days: 3, minutes: 5);
+      await connector.receive(_sentByRadio(before, 'Sam: Help needed'));
+      await connector.receive(
+        _sentByRadio(
+          ago(days: 3).subtract(const Duration(seconds: 40)),
+          'Sam: Checking in',
+        ),
+      );
+      final [kept, recent] = connector.messages;
+      expect(kept.text, 'Help needed');
+      expect(kept.displayTime, closeTo(before));
+      expect(kept.isArrivalTime, isFalse);
+      expect(
+        recent.displayTime,
+        closeTo(DateTime.now().subtract(const Duration(seconds: 40))),
+      );
     });
 
     test('keeps the corrected time after a restart of the app', () async {

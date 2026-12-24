@@ -24,7 +24,7 @@ class MessageClock {
 
   DateTime? _queueEmptyAt;
   bool _nothingWaiting = false;
-  ({DateTime radio, DateTime real})? _clockSet;
+  ({DateTime radio, DateTime real, DateTime? switchedOn})? _clockSet;
 
   /// A radio connected. [queueEmptyAt] is when this app last emptied its
   /// queue, or null when it never did. [sameRadio]: it is the one from before,
@@ -36,10 +36,17 @@ class MessageClock {
   }
 
   /// The radio told its [radio] time, just before the app sets its clock.
-  /// Everything the radio sent until then is off by the same amount.
-  void onRadioTime(DateTime radio, {required DateTime now}) {
+  /// Everything the radio sent until then is off by the same amount, back to
+  /// when it was switched on, [upFor] ago (null when it did not say). Its
+  /// clock stands still while it is off, so for a message it kept from before
+  /// that, this tells nothing.
+  void onRadioTime(DateTime radio, {required DateTime now, Duration? upFor}) {
     if (radio.difference(now).abs() > tolerance) {
-      _clockSet = (radio: radio, real: now);
+      _clockSet = (
+        radio: radio,
+        real: now,
+        switchedOn: upFor == null ? null : radio.subtract(upFor),
+      );
     }
   }
 
@@ -75,7 +82,9 @@ class MessageClock {
         : queueEmptyAt;
 
     final clockSet = _clockSet;
-    if (sentByRadio && clockSet != null) {
+    final switchedOn = clockSet?.switchedOn;
+    final keptWhileOff = switchedOn != null && stamp.isBefore(switchedOn);
+    if (sentByRadio && clockSet != null && !keptWhileOff) {
       if (_fits(stamp, from: clockSet.real, now: now)) return null;
       final sentAt = stamp.add(clockSet.real.difference(clockSet.radio));
       if (_fits(sentAt, from: earliest, now: now)) {

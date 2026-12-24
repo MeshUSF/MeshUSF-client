@@ -428,6 +428,7 @@ class MeshCoreConnector extends ChangeNotifier {
   final MessageClock _messageClock = MessageClock();
   String? _messageClockRadioKey;
   bool _askedRadioTime = false; // Since this connection began.
+  Duration? _radioUpFor; // When it last told its time.
   final ContactStore _contactStore = ContactStore();
   final ContactDiscoveryStore _discoveryContactStore = ContactDiscoveryStore();
   final ChannelStore _channelStore = ChannelStore();
@@ -3132,6 +3133,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _lastZeroHopAdvertLongitude = null;
     _awaitingSelfInfo = false;
     _askedRadioTime = false;
+    _radioUpFor = null;
     _webInitialHandshakeRequestSent = false;
     _selfInfoRetryTimer?.cancel();
     _selfInfoRetryTimer = null;
@@ -4785,9 +4787,11 @@ class MeshCoreConnector extends ChangeNotifier {
   }
 
   /// Messages the radio sent while its clock was wrong wait in its queue; its
-  /// time tells how far off they are. So this has to go out before its clock
-  /// is set, and before the first message is requested: it answers in order.
+  /// time, and how long it has been on, tell how far off they are. So this has
+  /// to go out before its clock is set, and before the first message is
+  /// requested: it answers in order.
   Future<void> _askRadioTime() async {
+    await sendFrame(buildGetStatsFrame(statsTypeCore));
     await sendFrame(buildGetDeviceTimeFrame());
     _askedRadioTime = true;
   }
@@ -5718,6 +5722,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _messageClock.onRadioTime(
       DateTime.fromMillisecondsSinceEpoch(readUint32LE(frame, 1) * 1000),
       now: DateTime.now(),
+      upFor: _radioUpFor,
     );
   }
 
@@ -5806,6 +5811,7 @@ class MeshCoreConnector extends ChangeNotifier {
   }
 
   void _handleStatsFrame(Uint8List frame) {
+    _radioUpFor = parseCoreStatsUptime(frame) ?? _radioUpFor;
     final stats = CompanionRadioStats.tryParse(frame);
     if (stats == null) return;
     final total = stats.txAirSecs + stats.rxAirSecs;

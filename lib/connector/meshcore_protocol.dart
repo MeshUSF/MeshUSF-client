@@ -602,6 +602,18 @@ Uint8List buildGetStatsFrame(int statsType) {
   return Uint8List.fromList([cmdGetStats, statsType & 0xFF]);
 }
 
+/// How long the radio has been on, from its core stats:
+/// [24][0][battery_mv x2][uptime_secs x4][err_flags x2][queue_len].
+/// Null for any other frame.
+Duration? parseCoreStatsUptime(Uint8List frame) {
+  if (frame.length < 8 ||
+      frame[0] != respCodeStats ||
+      frame[1] != statsTypeCore) {
+    return null;
+  }
+  return Duration(seconds: readUint32LE(frame, 4));
+}
+
 /// Path hash width on air: [61][0][mode], mode 0..3 → (mode+1) bytes per hop hash.
 Uint8List buildSetPathHashModeFrame(int mode) {
   final m = mode.clamp(0, 2).toInt();

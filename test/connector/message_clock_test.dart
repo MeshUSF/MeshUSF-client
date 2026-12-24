@@ -126,4 +126,44 @@ void main() {
       expect(other.check(stamp, now: now, sentByRadio: true), isNull);
     });
   });
+
+  group('messages the radio kept while it was switched off', () {
+    // It had the right time until 3 days ago, and was then switched off with
+    // messages waiting. On again 10 minutes ago, its clock goes on from there.
+    MessageClock offForThreeDays({
+      DateTime? queueEmptyAt,
+      Duration? upFor = const Duration(minutes: 10),
+    }) => MessageClock()
+      ..onConnected(queueEmptyAt: queueEmptyAt ?? ago(days: 4))
+      ..onRadioTime(ago(days: 3), now: now, upFor: upFor);
+
+    CorrectedTime? sent(MessageClock clock, DateTime stamp) =>
+        clock.check(stamp, now: now, sentByRadio: true);
+
+    test('keep their own time', () {
+      expect(sent(offForThreeDays(), ago(days: 3, minutes: 12)), isNull);
+      expect(sent(offForThreeDays(), ago(days: 3, hours: 5)), isNull);
+    });
+
+    test('only those: later ones are still shifted', () {
+      final fixed = sent(offForThreeDays(), ago(days: 3, minutes: 9))!;
+      expect(fixed.time, ago(minutes: 9));
+      expect(fixed.isArrival, isFalse);
+    });
+
+    test('only tell when they were got if their own time is wrong too', () {
+      final clock = offForThreeDays(queueEmptyAt: ago(days: 1));
+      final fixed = sent(clock, ago(days: 3, minutes: 12))!;
+      expect(fixed.time, now);
+      expect(fixed.isArrival, isTrue);
+    });
+
+    test('are shifted by a radio that cannot say how long it is on', () {
+      final fixed = sent(
+        offForThreeDays(upFor: null),
+        ago(days: 3, minutes: 12),
+      )!;
+      expect(fixed.time, ago(minutes: 12));
+    });
+  });
 }
