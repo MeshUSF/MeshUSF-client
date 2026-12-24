@@ -47,6 +47,7 @@ import '../widgets/chat_zoom_wrapper.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/gif_message.dart';
 import '../widgets/jump_to_bottom_button.dart';
+import '../widgets/location_share_button.dart';
 import '../widgets/gif_picker.dart';
 import '../widgets/image_send_codec_binding.dart';
 import '../widgets/image_send_preview_sheet.dart';
@@ -1357,6 +1358,40 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
     final scheme = Theme.of(context).colorScheme;
     final textColor = isOutgoing ? MeshPalette.meInk : scheme.onSurface;
     final metaColor = textColor.withValues(alpha: 0.7);
+    final radioSource = poi.radioSource;
+
+    void openMap() {
+      final selfName =
+          context.read<MeshCoreConnector>().selfName ?? context.l10n.chat_me;
+      final fromName = isOutgoing ? selfName : senderName;
+      final key = buildSharedMarkerKey(
+        sourceId: 'channel:${widget.channel.index}',
+        label: poi.label,
+        fromName: fromName,
+        flags: poi.flags,
+        isChannel: true,
+      );
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MapScreen(
+            highlightPosition: poi.position,
+            highlightLabel: radioSource == null ? poi.label : fromName,
+            highlightMarkerKey: key,
+            allowPop: radioSource != null,
+          ),
+        ),
+      );
+    }
+
+    if (radioSource != null) {
+      return LocationShareButton(
+        position: poi.position,
+        details: radioSource,
+        textScale: textScale,
+        onPressed: openMap,
+      );
+    }
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -1365,29 +1400,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
           icon: Icon(Icons.location_on_outlined, color: scheme.primary),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-          onPressed: () {
-            final selfName =
-                context.read<MeshCoreConnector>().selfName ??
-                context.l10n.chat_me;
-            final fromName = isOutgoing ? selfName : senderName;
-            final key = buildSharedMarkerKey(
-              sourceId: 'channel:${widget.channel.index}',
-              label: poi.label,
-              fromName: fromName,
-              flags: poi.flags,
-              isChannel: true,
-            );
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => MapScreen(
-                  highlightPosition: poi.position,
-                  highlightLabel: poi.label,
-                  highlightMarkerKey: key,
-                ),
-              ),
-            );
-          },
+          onPressed: openMap,
         ),
         const SizedBox(width: 8),
         Expanded(

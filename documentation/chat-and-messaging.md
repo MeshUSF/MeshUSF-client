@@ -50,6 +50,7 @@ From the Contacts screen, tap any Chat-type contact to open the ChatScreen.
 | GIF | `g:<giphy-id>` | Inline GIF image from Giphy CDN |
 | Location pin | `m:<lat>,<lon>\|<label>\|...` | Location icon + label; tap to open map |
 | Shared current location | Localized heading and coordinates followed by an internal map URL | White Location button with a red pin, coordinates, and View on map |
+| Location from a radio | `POS <lat>,<lon> (<source>)` | The same Location button, plus where the radio got the position and how old it was |
 | Reaction | `r:<hash>:<emoji-index>` | Applied to target message as emoji pill |
 
 ### Sharing your location
@@ -61,6 +62,10 @@ The menu trigger shows a spinner during lookup. Send location is disabled until 
 Incoming and outgoing shares display a white **Location** button with a red pin, dark text, coordinates, and **View on map**. A subtle grey border keeps the button visible in light mode. Tap it to open the built-in map, then use the back arrow to return to chat. Generated location headings and links are represented by the card, including older English, French, and Spanish shares. Other message text remains visible. Stored messages and transmitted text retain their original format.
 
 The app recognizes `https://meshcore.local/map?lat=...&lon=...` and Google Maps coordinate links such as `https://maps.google.com/?q=45.5,-122.6`. It reads coordinates directly from these links and opens the internal map. Bare coordinates, shortened links, addresses, and invalid coordinates remain ordinary text or links. Only the first valid map link in each text segment becomes a card.
+
+Radios with MeshUSF firmware can send their location without a phone, as text that every MeshCore app can show: `POS 28.06410,-82.41330 (GPS, 12m ago)`. This app shows it as a Location button too, with the part in brackets under the coordinates: **GPS** (the radio's own), **Phone** (from the phone connected to it), or **Saved, may be old**. The map also shows it as [a flag](map-and-location.md#shared-map-pins-flag-icons). A message that says more than this stays ordinary text.
+
+![Locations sent from two radios](../docs/screenshots/radio-location-message.png)
 
 | Chat | Send menu | Location card |
 |---|---|---|

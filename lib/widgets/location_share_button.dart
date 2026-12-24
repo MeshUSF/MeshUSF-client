@@ -6,6 +6,7 @@ import '../theme/mesh_theme.dart';
 
 class LocationShareButton extends StatelessWidget {
   final LatLng position;
+  final String details;
   final VoidCallback onPressed;
   final double textScale;
 
@@ -13,6 +14,7 @@ class LocationShareButton extends StatelessWidget {
     super.key,
     required this.position,
     required this.onPressed,
+    this.details = '',
     this.textScale = 1,
   });
 
@@ -45,6 +47,7 @@ class LocationShareButton extends StatelessWidget {
               '${position.longitude.toStringAsFixed(6)}',
               style: style,
             ),
+            if (details.isNotEmpty) Text(details, style: style),
             Text(context.l10n.chat_viewOnMap, style: style),
           ],
         ),

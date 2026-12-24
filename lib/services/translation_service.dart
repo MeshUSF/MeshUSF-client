@@ -8,6 +8,7 @@ import 'package:flutter_langdetect/flutter_langdetect.dart';
 import '../models/app_settings.dart';
 import '../models/translation_support.dart';
 import '../helpers/gif_helper.dart';
+import '../helpers/radio_location.dart';
 import '../utils/app_logger.dart';
 import 'app_settings_service.dart';
 import 'translation_file_store.dart';
@@ -570,7 +571,8 @@ class TranslationService extends ChangeNotifier {
     if (trimmed.isEmpty) {
       return false;
     }
-    if (GifHelper.parseGif(trimmed) != null) {
+    if (GifHelper.parseGif(trimmed) != null ||
+        RadioLocation.parse(trimmed) != null) {
       return false;
     }
     return !(trimmed.startsWith('m:') ||
