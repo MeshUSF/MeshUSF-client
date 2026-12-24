@@ -14,6 +14,7 @@ import '../services/app_settings_service.dart';
 import '../services/app_debug_log_service.dart';
 import '../theme/mesh_theme.dart';
 import '../widgets/app_bar.dart';
+import '../helpers/channel_sender.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../widgets/mesh_ui.dart';
 import 'app_settings_screen.dart';
@@ -801,13 +802,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.settings_nodeName),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            hintText: l10n.settings_nodeNameHint,
-            border: const OutlineInputBorder(),
+        content: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => TextField(
+            controller: controller,
+            decoration: InputDecoration(
+              hintText: l10n.settings_nodeNameHint,
+              errorText: ChannelSender.isClearName(controller.text)
+                  ? null
+                  : l10n.settings_nodeNameInvalid,
+              errorMaxLines: 2,
+              border: const OutlineInputBorder(),
+            ),
+            maxLength: 31,
           ),
-          maxLength: 31,
         ),
         actions: [
           TextButton(
@@ -819,7 +827,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             builder: (context, _) {
               final name = controller.text.trim();
               return TextButton(
-                onPressed: name.isEmpty
+                onPressed: name.isEmpty || !ChannelSender.isClearName(name)
                     ? null
                     : () async {
                         Navigator.pop(context);

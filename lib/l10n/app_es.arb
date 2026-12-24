@@ -91,6 +91,7 @@
   "settings_nodeName": "Nombre del nodo",
   "settings_nodeNameNotSet": "No está configurado",
   "settings_nodeNameHint": "Introducir nombre de nodo",
+  "settings_nodeNameInvalid": "El nombre no puede contener : [ ni ]",
   "settings_nodeNameUpdated": "Nombre actualizado",
   "settings_radioSettings": "Configuración de Radio",
   "settings_radioSettingsSubtitle": "Frecuencia, potencia, factor de dispersión",

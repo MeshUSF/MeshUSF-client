@@ -47,6 +47,7 @@ These settings are sent directly to the connected device firmware.
 
 ### Node Name
 - Opens a dialog with a text field (max 31 characters)
+- `:`, `[` and `]` are refused: channel messages and replies carry the name inside their text, and other apps may not find it there
 - Sends the new name to the device
 - Confirmed via snackbar
 

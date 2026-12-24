@@ -416,6 +416,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settings_nodeNameHint => 'Entrer le nom du nœud';
 
   @override
+  String get settings_nodeNameInvalid => 'Le nom ne peut pas contenir : [ ni ]';
+
+  @override
   String get settings_nodeNameUpdated => 'Nom mis à jour';
 
   @override

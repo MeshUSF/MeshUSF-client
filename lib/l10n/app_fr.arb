@@ -91,6 +91,7 @@
   "settings_nodeName": "Nom du nœud",
   "settings_nodeNameNotSet": "Non défini",
   "settings_nodeNameHint": "Entrer le nom du nœud",
+  "settings_nodeNameInvalid": "Le nom ne peut pas contenir : [ ni ]",
   "settings_nodeNameUpdated": "Nom mis à jour",
   "settings_radioSettings": "Paramètres Radio",
   "settings_radioSettingsSubtitle": "Fréquence, puissance, facteur d'espacement",

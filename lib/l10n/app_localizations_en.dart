@@ -410,6 +410,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_nodeNameHint => 'Enter node name';
 
   @override
+  String get settings_nodeNameInvalid => 'A name can\'t contain : [ or ]';
+
+  @override
   String get settings_nodeNameUpdated => 'Name updated';
 
   @override

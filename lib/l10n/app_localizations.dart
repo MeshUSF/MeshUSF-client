@@ -808,6 +808,12 @@ abstract class AppLocalizations {
   /// **'Enter node name'**
   String get settings_nodeNameHint;
 
+  /// No description provided for @settings_nodeNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A name can\'t contain : [ or ]'**
+  String get settings_nodeNameInvalid;
+
   /// No description provided for @settings_nodeNameUpdated.
   ///
   /// In en, this message translates to:

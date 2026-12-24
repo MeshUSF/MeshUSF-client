@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import '../connector/meshcore_protocol.dart';
+import '../helpers/channel_sender.dart';
 import '../helpers/reaction_helper.dart';
 import '../helpers/smaz.dart';
 import 'translation_support.dart';
@@ -149,7 +150,11 @@ class ChannelMessage {
     );
   }
 
-  static ChannelMessage? fromFrame(Uint8List frame) {
+  /// [isKnownName]: see [ChannelSender.split].
+  static ChannelMessage? fromFrame(
+    Uint8List frame, {
+    bool Function(String name)? isKnownName,
+  }) {
     // CHANNEL_MSG_RECV format varies by version:
     // V3: [0]=code [1]=SNR [2]=rsv1 [3]=rsv2 [4]=channel_idx [5]=path_len [path... optional] [txt_type] [timestamp x4] [text...]
     // Non-V3: [0]=code [1]=channel_idx [2]=path_len [3]=txt_type [4-7]=timestamp [8+]=text
@@ -202,21 +207,10 @@ class ChannelMessage {
       final text = reader.readCString();
 
       // Extract sender name and actual message from "name: msg" format
-      String senderName = 'Unknown';
-      String actualText = text;
-
-      final colonIndex = text.indexOf(':');
-      if (colonIndex > 0 && colonIndex < text.length - 1 && colonIndex < 50) {
-        final potentialSender = text.substring(0, colonIndex);
-        if (!RegExp(r'[:\[\]]').hasMatch(potentialSender)) {
-          senderName = potentialSender;
-          final offset =
-              (colonIndex + 1 < text.length && text[colonIndex + 1] == ' ')
-              ? colonIndex + 2
-              : colonIndex + 1;
-          actualText = text.substring(offset);
-        }
-      }
+      final (:senderName, text: actualText) = ChannelSender.split(
+        text,
+        isKnownName: isKnownName,
+      );
 
       final decodedText = Smaz.tryDecodePrefixed(actualText) ?? actualText;
 
@@ -302,12 +296,11 @@ class ChannelMessage {
   }
 
   static ReplyInfo? parseReplyMention(String text) {
-    final regex = RegExp(r'^@\[([^\]]+)\]\s+(.+)$', dotAll: true);
-    final match = regex.firstMatch(text);
-    if (match == null) return null;
+    final reply = ChannelSender.splitReply(text);
+    if (reply == null) return null;
     return ReplyInfo(
-      mentionedNode: match.group(1)!,
-      actualMessage: match.group(2)!,
+      mentionedNode: reply.senderName,
+      actualMessage: reply.text,
     );
   }
 
