@@ -197,6 +197,7 @@
   "settings_nodeName": "Node Name",
   "settings_nodeNameNotSet": "Not set",
   "settings_nodeNameHint": "Enter node name",
+  "settings_nodeNameInvalid": "A name can't contain : [ or ]",
   "settings_nodeNameUpdated": "Name updated",
   "settings_radioSettings": "Radio Settings",
   "settings_radioSettingsSubtitle": "Frequency, power, spreading factor",

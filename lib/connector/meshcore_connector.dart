@@ -16,6 +16,7 @@ import '../models/contact.dart';
 import '../models/message.dart';
 import '../models/path_selection.dart';
 import '../models/translation_support.dart';
+import '../helpers/channel_sender.dart';
 import '../helpers/reaction_helper.dart';
 import '../helpers/cyr2lat.dart';
 import '../helpers/smaz.dart';
@@ -1727,8 +1728,9 @@ class MeshCoreConnector extends ChangeNotifier {
           : null;
       // Strip replyInfo prefix from translated text to match stored message.text
       if (translated != null) {
-        final regex = RegExp(r'^@\[[^\]]+\]\s+', dotAll: true);
-        translated = translated.replaceFirst(regex, '');
+        translated =
+            ChannelMessage.parseReplyMention(translated)?.actualMessage ??
+            translated;
       }
       _updateStoredChannelMessage(
         channelIndex,
@@ -6688,7 +6690,7 @@ class MeshCoreConnector extends ChangeNotifier {
     if (_isSyncingQueuedMessages) {
       _handleQueuedMessageReceived();
     }
-    final parsed = ChannelMessage.fromFrame(frame);
+    final parsed = ChannelMessage.fromFrame(frame, isKnownName: _isKnownName);
     if (parsed != null && parsed.channelIndex != null) {
       if (_shouldDropSelfChannelMessage(parsed.senderName, parsed.pathBytes)) {
         return;
@@ -6756,7 +6758,7 @@ class MeshCoreConnector extends ChangeNotifier {
           }
 
           final text = decrypted.readCString();
-          final parsed = _splitSenderText(text);
+          final parsed = ChannelSender.split(text, isKnownName: _isKnownName);
           final decodedText =
               Smaz.tryDecodePrefixed(parsed.text) ?? parsed.text;
           if (_shouldDropSelfChannelMessage(
@@ -7477,24 +7479,11 @@ class MeshCoreConnector extends ChangeNotifier {
     return out;
   }
 
-  _ParsedText _splitSenderText(String text) {
-    final colonIndex = text.indexOf(':');
-    if (colonIndex > 0 && colonIndex < text.length - 1 && colonIndex < 50) {
-      final potentialSender = text.substring(0, colonIndex);
-      if (RegExp(r'[:\[\]]').hasMatch(potentialSender)) {
-        return _ParsedText(senderName: 'Unknown', text: text);
-      }
-      final offset =
-          (colonIndex + 1 < text.length && text[colonIndex + 1] == ' ')
-          ? colonIndex + 2
-          : colonIndex + 1;
-      return _ParsedText(
-        senderName: potentialSender,
-        text: text.substring(offset),
-      );
-    }
-    return _ParsedText(senderName: 'Unknown', text: text);
-  }
+  /// Whether this radio knows somebody by exactly this name.
+  bool _isKnownName(String name) =>
+      name == _selfName ||
+      _contacts.any((c) => c.name == name) ||
+      _discoveredContacts.any((c) => c.name == name);
 
   bool _addChannelMessage(int channelIndex, ChannelMessage message) {
     _channelMessages.putIfAbsent(channelIndex, () => []);
@@ -8606,13 +8595,6 @@ class _RawPacket {
 
   int get hopCount => pathLenRaw & 63;
   int get pathHashWidth => ((pathLenRaw >> 6) & 0x03) + 1;
-}
-
-class _ParsedText {
-  final String senderName;
-  final String text;
-
-  _ParsedText({required this.senderName, required this.text});
 }
 
 class _RepeaterAckContext {

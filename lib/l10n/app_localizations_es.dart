@@ -414,6 +414,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settings_nodeNameHint => 'Introducir nombre de nodo';
 
   @override
+  String get settings_nodeNameInvalid => 'El nombre no puede contener : [ ni ]';
+
+  @override
   String get settings_nodeNameUpdated => 'Nombre actualizado';
 
   @override
