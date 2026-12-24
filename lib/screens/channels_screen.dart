@@ -435,7 +435,7 @@ class _ChannelsScreenState extends State<ChannelsScreen>
             GifHelper.parseGif(lastMessageText) != null
         ? context.l10n.chat_receivedGif
         : lastMessageText;
-    final lastTime = lastMessage?.timestamp;
+    final lastTime = lastMessage?.displayTime;
 
     final channelLabel = channel.name.isEmpty
         ? context.l10n.channels_channelIndex(channel.index)
@@ -797,10 +797,10 @@ class _ChannelsScreenState extends State<ChannelsScreen>
           final bMessages = connector.getChannelMessages(b);
           final aLast = aMessages.isEmpty
               ? DateTime(1970)
-              : aMessages.last.timestamp;
+              : aMessages.last.displayTime;
           final bLast = bMessages.isEmpty
               ? DateTime(1970)
-              : bMessages.last.timestamp;
+              : bMessages.last.displayTime;
           final timeCompare = bLast.compareTo(aLast);
           if (timeCompare != 0) return timeCompare;
           return compareByName(a, b);

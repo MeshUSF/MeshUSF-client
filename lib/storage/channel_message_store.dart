@@ -118,6 +118,10 @@ class ChannelMessageStore {
       'translationStatus': msg.translationStatus.value,
       'translationModelId': msg.translationModelId,
       'timestamp': msg.timestamp.millisecondsSinceEpoch,
+      if (msg.correctedTime != null) ...{
+        'correctedTime': msg.correctedTime!.millisecondsSinceEpoch,
+        'isArrivalTime': msg.isArrivalTime,
+      },
       'isOutgoing': msg.isOutgoing,
       'status': msg.status.index,
       'channelIndex': msg.channelIndex,
@@ -187,6 +191,10 @@ class ChannelMessageStore {
       ),
       translationModelId: json['translationModelId'] as String?,
       timestamp: DateTime.fromMillisecondsSinceEpoch(json['timestamp'] as int),
+      correctedTime: json['correctedTime'] == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(json['correctedTime'] as int),
+      isArrivalTime: json['isArrivalTime'] as bool? ?? false,
       isOutgoing: json['isOutgoing'] as bool? ?? false,
       status:
           ChannelMessageStatus.values.elementAtOrNull(

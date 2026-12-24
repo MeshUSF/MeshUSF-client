@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:latlong2/latlong.dart';
 import 'package:meshusf/helpers/path_helper.dart';
 import 'package:meshusf/screens/path_trace_map.dart';
@@ -188,9 +189,22 @@ class ChannelMessagePathScreen extends StatelessWidget {
           _buildDetailRow(
             context,
             l10n.channelPath_timeLabel,
-            _formatTime(message.timestamp, l10n),
+            message.isArrivalTime
+                ? l10n.chat_receivedAt(_formatTime(message.displayTime, l10n))
+                : _formatTime(message.displayTime, l10n),
             scheme: scheme,
           ),
+          if (message.correctedTime != null)
+            _buildDetailRow(
+              context,
+              l10n.channelPath_senderClockLabel,
+              l10n.channelPath_senderClockWrong(
+                DateFormat.yMMMd(
+                  l10n.localeName,
+                ).add_Hm().format(message.timestamp),
+              ),
+              scheme: scheme,
+            ),
           if (message.repeatCount > 0)
             _buildDetailRow(
               context,
